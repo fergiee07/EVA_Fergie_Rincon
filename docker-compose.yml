@@ -3,7 +3,7 @@ services:
 
   web:
     build: .
-    command: python Sena/manage.py runserver 0.0.0.0:8000
+    command: python porras-asadero-app/manage.py runserver 0.0.0.0:8000
     volumes:
       - .:/app
     ports:
