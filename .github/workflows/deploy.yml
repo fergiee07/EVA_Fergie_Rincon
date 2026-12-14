@@ -26,4 +26,4 @@ jobs:
     - name: Ejecutar pruebas con Pytest
       run: |
         cd porras-asadero-app
-        pytest apl/tests.py --ds=config.settings
+        pytest pedidos/tests.py --ds=config.settings
