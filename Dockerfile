@@ -5,7 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 
 ENV PYTHONUNBUFFERED=1
 
-WORKDIR /app
+WORKDIR /porras-asadero-app
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc \
@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*  
 
 
-COPY requirements.txt /app/
+COPY requirements.txt /porras-asadero-app/
 RUN pip install --no-cache-dir -r requirements.txt
 
 
