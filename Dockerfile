@@ -1,18 +1,24 @@
-FROM python:3.13-slim
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+FROM python:3.11-slim  
 
-WORKDIR /porras-asadero-app
+ENV PYTHONDONTWRITEBYTECODE=1 
 
-# Primero las dependencias (aprovecha la caché de Docker)
-COPY requirements.txt .
+ENV PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    libpq-dev \
+    && rm -rf /var/lib/apt/lists/*  
+
+
+COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Luego el código del proyecto
-COPY . .
+
+COPY . /app/
 
 EXPOSE 8000
 
-# Crea las tablas y arranca el servidor de desarrollo
-CMD ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+CMD ["python", "Sena/manage.py", "runserver", "0.0.0.0:8000"]
