@@ -1,0 +1,126 @@
+{% extends "base 2.html" %}
+{% block title %}Categorías{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+<div class="pm-wrapper">
+  <div class="pm-print-header" style="display:none">
+    <div class="pm-print-logo"><img src="{% static 'img/logo.png' %}" alt="Porras Asadero"></div>
+    <div class="pm-print-titulo">
+      <h1>Reporte de Categorías</h1>
+      <p>Porras Asadero · Generado el {% now "d/m/Y H:i" %}</p>
+    </div>
+  </div>
+
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Categorías</h3>
+      <div class="pm-card-header-actions">
+        <a href="{% url 'pedidos:categoria_exportar_pdf' %}?q_cat={{ q_cat }}"
+           class="pm-btn pm-btn-danger pm-btn-sm" data-tooltip="Descargar en PDF">⬇ PDF</a>
+        <a href="{% url 'pedidos:categoria_exportar_excel' %}?q_cat={{ q_cat }}"
+           class="pm-btn pm-btn-success pm-btn-sm" data-tooltip="Descargar en Excel">⬇ Excel</a>
+        <button onclick="window.print()" class="pm-btn pm-btn-info pm-btn-sm" data-tooltip="Imprimir esta lista">🖨 Imprimir</button>
+        <a href="{% url 'pedidos:categoria_crear' %}" class="pm-btn pm-btn-accent pm-btn-sm" data-tooltip="Agregar una categoría">Nueva categoría</a>
+        <a href="{% url 'pedidos:dashboard' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero">← Volver</a>
+      </div>
+    </div>
+
+    <div class="pm-card-body">
+      <form method="get" action="" class="pm-search-form pm-mb-lg">
+        <input class="pm-input" type="text" name="q_cat" value="{{ q_cat }}"
+               placeholder="Buscar categoría…" data-tooltip="Escribe para buscar">
+        <button type="submit" class="pm-btn pm-btn-primary pm-btn-sm" data-tooltip="Buscar">Filtrar</button>
+        <a href="{% url 'pedidos:categoria_lista' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Quitar los filtros">Limpiar</a>
+      </form>
+
+      <div class="pm-table-wrap">
+        <table class="pm-table">
+          <thead>
+            <tr><th>#</th><th>Nombre</th><th>Descripción</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            {% for c in categorias %}
+            <tr>
+              <td><strong>{{ page_obj.start_index|add:forloop.counter0 }}</strong></td>
+              <td>{{ c.nombre }}</td>
+              <td class="pm-muted">{{ c.descripcion|default:"—" }}</td>
+              <td>
+                <a href="{% url 'pedidos:categoria_editar' c.pk %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Editar esta categoría">Editar</a>
+                <button class="pm-btn pm-btn-danger pm-btn-sm" data-tooltip="Borrar esta categoría"
+                        onclick="confirmDelete('{% url 'pedidos:categoria_eliminar' c.pk %}','{{ c.nombre|escapejs }}')">Eliminar</button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="4" class="pm-table-empty">No hay categorías aún.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ===== PAGINACIÓN ===== -->
+      {% if page_obj.paginator.count > 0 %}
+      <div class="pm-paginacion">
+        <div class="pm-pag-info">
+          Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }}
+          de {{ page_obj.paginator.count }} categorías
+        </div>
+        <div class="pm-pag-links">
+          {% if page_obj.has_previous %}
+            <a class="pm-btn pm-btn-light pm-btn-sm"
+               href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">‹ Anterior</a>
+          {% endif %}
+          {% for pag in paginas %}
+            {% if pag.puntos %}
+              <span class="pm-pag-puntos">…</span>
+            {% elif pag.num == page_obj.number %}
+              <span class="pm-btn pm-btn-primary pm-btn-sm pm-pag-actual">{{ pag.num }}</span>
+            {% else %}
+              <a class="pm-btn pm-btn-light pm-btn-sm"
+                 href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pag.num }}">{{ pag.num }}</a>
+            {% endif %}
+          {% endfor %}
+          {% if page_obj.has_next %}
+            <a class="pm-btn pm-btn-light pm-btn-sm"
+               href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente ›</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmación -->
+<div id="modal-delete" class="pm-modal-overlay">
+  <div class="pm-modal-box">
+    <h4>Confirmar eliminación</h4>
+    <p id="modal-msg">¿Estás seguro de que deseas eliminar este registro?</p>
+    <div class="pm-modal-actions">
+      <form id="modal-form" method="post">
+        {% csrf_token %}
+        <button type="submit" class="pm-btn pm-btn-danger">Sí, eliminar</button>
+      </form>
+      <button class="pm-btn pm-btn-light" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete(url, nombre) {
+  document.getElementById('modal-msg').innerText = '¿Estás seguro de eliminar la categoría "' + nombre + '"?';
+  document.getElementById('modal-form').action = url;
+  document.getElementById('modal-delete').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-delete').classList.remove('open'); }
+</script>
+
+{% endblock %}

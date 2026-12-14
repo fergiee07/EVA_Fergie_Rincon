@@ -1,0 +1,74 @@
+{% load static %}
+<!--
+  Widget del Asistente PIA — panel administrativo de Porras Asadero.
+  Se incluye solo para usuarios autenticados (ver "base 2.html").
+-->
+<link rel="stylesheet" href="{% static 'css/asistente.css' %}">
+
+<div id="pia-assistant-root">
+
+  <button class="pia-fab" id="piaFab" aria-label="Abrir asistente PIA" aria-describedby="piaFabTooltip">
+    <span class="pia-fab-badge" id="piaFabBadge"></span>
+    <svg class="pia-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <circle cx="50" cy="50" r="50" fill="#E8651A"/>
+      <g transform="translate(21.200 26) scale(.8)" fill="#1A1008">
+        <path fill-rule="evenodd" d="M32 3c1.500 10.500 18 16.500 18 35 0 12-8 20-18 20S14 50 14 38c0-8 4-14 8-18 1 5 4 7 6 6-2-8-1-16 4-23ZM32 29l3.600 7.400L43 40l-7.400 3.600L32 51l-3.600-7.400L21 40l7.400-3.600Z"/>
+        <path d="M53 6l1.800 4.200L59 12l-4.200 1.800L53 18l-1.800-4.200L47 12l4.200-1.800Z"/>
+      </g>
+    </svg>
+  </button>
+
+  <!-- Tooltip propio: debe ir justo después del botón -->
+  <span class="pia-fab-tooltip" id="piaFabTooltip" role="tooltip">Habla con PIA, tu asistente</span>
+
+  <div class="pia-panel" id="piaPanel" role="dialog" aria-label="Asistente virtual PIA" aria-hidden="true">
+
+    <div class="pia-panel-header">
+      <div class="pia-panel-avatar">
+        <svg class="pia-logo-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+          <circle cx="50" cy="50" r="50" fill="#E8651A"/>
+          <g transform="translate(21.200 26) scale(.8)" fill="#1A1008">
+            <path fill-rule="evenodd" d="M32 3c1.500 10.500 18 16.500 18 35 0 12-8 20-18 20S14 50 14 38c0-8 4-14 8-18 1 5 4 7 6 6-2-8-1-16 4-23ZM32 29l3.600 7.400L43 40l-7.400 3.600L32 51l-3.600-7.400L21 40l7.400-3.600Z"/>
+            <path d="M53 6l1.800 4.200L59 12l-4.200 1.800L53 18l-1.800-4.200L47 12l4.200-1.800Z"/>
+          </g>
+        </svg>
+      </div>
+      <div class="pia-panel-title">
+        <strong>PIA</strong>
+        <div class="pia-panel-status"><span></span>En línea</div>
+      </div>
+      <button class="pia-panel-reset" id="piaReset" aria-label="Reiniciar conversación" title="Reiniciar conversación">
+        <svg viewBox="0 0 24 24"><path d="M12 4V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+      </button>
+      <button class="pia-panel-close" id="piaClose" aria-label="Cerrar asistente">
+        <svg viewBox="0 0 24 24"><path d="M18.3 5.71L12 12l6.3 6.29-1.42 1.42L10.59 13.4 4.3 19.71 2.88 18.3 9.17 12 2.88 5.71 4.3 4.29l6.29 6.3 6.3-6.3z"/></svg>
+      </button>
+    </div>
+
+    <div class="pia-messages" id="piaMessages" aria-live="polite">
+      <div class="pia-msg from-bot">
+        ¡Hola{% if request.user.first_name %} {{ request.user.first_name }}{% endif %}! Soy PIA, el asistente del panel de Porras Asadero. Pregúntame por mesas, reservas o pedidos.
+      </div>
+    </div>
+
+    <div class="pia-chips" id="piaChips">
+      <button class="pia-chip" data-prompt="Dame un resumen del restaurante ahora mismo">📋 Resumen de hoy</button>
+      <button class="pia-chip" data-prompt="¿Cuántas mesas están libres ahora mismo?">🍽️ Mesas libres</button>
+      <button class="pia-chip" data-prompt="¿Cuántas reservas hay para hoy?">📅 Reservas de hoy</button>
+    </div>
+
+    <div class="pia-input-bar">
+      <input type="text" id="piaInput" placeholder="Escribe tu mensaje" autocomplete="off" aria-label="Escribe tu mensaje" maxlength="1000">
+      <button class="pia-send-btn" id="piaSend" aria-label="Enviar mensaje">
+        <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+    </div>
+
+    <form style="display:none" aria-hidden="true">
+      {% csrf_token %}
+    </form>
+  </div>
+
+</div>
+
+<script src="{% static 'js/asistente.js' %}" defer></script>

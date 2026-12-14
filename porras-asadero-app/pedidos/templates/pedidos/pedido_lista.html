@@ -1,0 +1,197 @@
+{% extends "base 2.html" %}
+{% block title %}Pedidos{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+<div class="pm-wrapper">
+  <!-- Encabezado que solo aparece al imprimir (logo + título, igual que el PDF) -->
+  <div class="pm-print-header" style="display:none">
+    <div class="pm-print-logo"><img src="{% static 'img/logo.png' %}" alt="Porras Asadero"></div>
+    <div class="pm-print-titulo">
+      <h1>Reporte de Pedidos</h1>
+      <p>Porras Asadero · Generado el {% now "d/m/Y H:i" %}</p>
+    </div>
+  </div>
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <!-- Contenedor del Listado -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Pedidos</h3>
+      <div class="pm-card-header-actions">
+        {% if request.user.rol == 'ADMIN' or request.user.is_superuser %}
+        <a href="{% url 'pedidos:pedido_exportar_pdf' %}?q={{ q }}&filtro_fecha={{ filtro_fecha }}&fecha_dia={{ fecha_dia }}&fecha_mes={{ fecha_mes }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}"
+           class="pm-btn pm-btn-danger pm-btn-sm" data-tooltip="Descargar en PDF">⬇ PDF</a>
+        <a href="{% url 'pedidos:pedido_exportar_excel' %}?q={{ q }}&filtro_fecha={{ filtro_fecha }}&fecha_dia={{ fecha_dia }}&fecha_mes={{ fecha_mes }}&fecha_desde={{ fecha_desde }}&fecha_hasta={{ fecha_hasta }}"
+           class="pm-btn pm-btn-success pm-btn-sm" data-tooltip="Descargar en Excel">⬇ Excel</a>
+        <button onclick="window.print()" class="pm-btn pm-btn-info pm-btn-sm" data-tooltip="Imprimir esta lista">🖨 Imprimir</button>
+        <a href="{% url 'pedidos:pedido_crear' %}" class="pm-btn pm-btn-accent pm-btn-sm" data-tooltip="Hacer un pedido nuevo">Nuevo pedido</a>
+        {% endif %}
+        <a href="{% url 'pedidos:dashboard' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero">← Volver</a>
+      </div>
+    </div>
+
+    <div class="pm-card-body">
+      <!-- Buscador dentro de la tarjeta (igual que Órdenes) -->
+      <form method="get" action="" class="pm-search-form pm-mb-lg">
+        <input class="pm-input"
+               type="text" name="q" value="{{ q }}" placeholder="Buscar por cliente o descripción…" data-tooltip="Escribe para buscar">
+
+        <!-- ===== FILTRO POR FECHAS ===== -->
+        <select name="filtro_fecha" id="pm-filtro-fecha" class="pm-select-filter"
+                data-tooltip="Filtra los pedidos por fecha" onchange="pmToggleFiltroFecha()">
+          <option value="" {% if filtro_fecha == '' %}selected{% endif %}>Todas las fechas</option>
+          <option value="hoy" {% if filtro_fecha == 'hoy' %}selected{% endif %}>Hoy</option>
+          <option value="futuras" {% if filtro_fecha == 'futuras' %}selected{% endif %}>Próximas</option>
+          <option value="pasadas" {% if filtro_fecha == 'pasadas' %}selected{% endif %}>Pasadas</option>
+          <option value="dia" {% if filtro_fecha == 'dia' %}selected{% endif %}>Día específico</option>
+          <option value="mes" {% if filtro_fecha == 'mes' %}selected{% endif %}>Mes específico</option>
+          <option value="rango" {% if filtro_fecha == 'rango' %}selected{% endif %}>Rango de fechas</option>
+        </select>
+
+        <input
+          type="date"
+          class="pm-input pm-filtro-fecha-campo"
+          id="pm-filtro-fecha-dia"
+          name="fecha_dia"
+          value="{{ fecha_dia }}"
+          max="{% now 'Y-m-d' %}"
+          style="display:none"
+          data-tooltip="Elige el día"
+        >
+
+        <input
+          type="month"
+          class="pm-input pm-filtro-fecha-campo"
+          id="pm-filtro-fecha-mes"
+          name="fecha_mes"
+          value="{{ fecha_mes }}"
+          max="{% now 'Y-m' %}"
+          style="display:none"
+          data-tooltip="Elige el mes"
+        >
+
+        <span id="pm-filtro-rango" class="pm-filtro-fecha-campo" style="display:none;gap:6px;align-items:center">
+          <input class="pm-input" type="date" name="fecha_desde" value="{{ fecha_desde }}" max="{% now 'Y-m-d' %}" data-tooltip="Desde esta fecha">
+          <input class="pm-input" type="date" name="fecha_hasta" value="{{ fecha_hasta }}" max="{% now 'Y-m-d' %}" data-tooltip="Hasta esta fecha">
+        </span>
+
+        <button type="submit" class="pm-btn pm-btn-primary pm-btn-sm" data-tooltip="Buscar">Filtrar</button>
+        <a href="{% url 'pedidos:pedido_lista' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Quitar los filtros">Limpiar</a>
+      </form>
+
+      <script>
+        function pmToggleFiltroFecha() {
+          var valor = document.getElementById('pm-filtro-fecha').value;
+          document.getElementById('pm-filtro-fecha-dia').style.display = (valor === 'dia') ? 'inline-block' : 'none';
+          document.getElementById('pm-filtro-fecha-mes').style.display = (valor === 'mes') ? 'inline-block' : 'none';
+          document.getElementById('pm-filtro-rango').style.display = (valor === 'rango') ? 'inline-flex' : 'none';
+        }
+        pmToggleFiltroFecha();
+      </script>
+
+      {% for grupo in pedidos_por_fecha %}
+      <div class="pm-fecha-group-header">
+        <span class="pm-fecha-badge">
+          {{ grupo.fecha|date:"l d \d\e F \d\e Y" }}
+        </span>
+        <span class="pm-fecha-count">
+          {{ grupo.count }} pedido{{ grupo.count|pluralize }}
+        </span>
+      </div>
+      <div class="pm-table-wrap">
+        <table class="pm-table">
+          <thead>
+            <tr><th>#</th><th>Mesa/Cliente</th><th>Estado</th><th>Total</th><th>Fecha</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            {% for p in grupo.pedidos %}
+            <tr>
+              <td><strong>{{ p.numero_pedido }}</strong></td>
+              <td>{{ p.cliente }}</td>
+              <td><span class="pm-badge pm-badge-{{ p.estado }}">{{ p.get_estado_display }}</span></td>
+              <td>${{ p.total|floatformat:0 }}</td>
+              <td>{{ p.fecha_creacion|date:"d/m/Y H:i" }}</td>
+              <td>
+                <a href="{% url 'pedidos:pedido_editar' p.pk %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Editar este pedido">Editar</a>
+                <button class="pm-btn pm-btn-danger pm-btn-sm" data-tooltip="Borrar este pedido"
+                        onclick="confirmDelete('pedido',{{ p.pk }},'{{ p.cliente }}')">Eliminar</button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% empty %}
+      <p class="pm-empty-msg">No hay pedidos aún.</p>
+      {% endfor %}
+
+      <!-- ===== PAGINACIÓN ===== -->
+      {% if page_obj.paginator.count > 0 %}
+      <div class="pm-paginacion">
+        <div class="pm-pag-info">
+          Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }}
+          de {{ page_obj.paginator.count }} pedidos
+        </div>
+
+        <div class="pm-pag-links">
+          {% if page_obj.has_previous %}
+            <a class="pm-btn pm-btn-light pm-btn-sm"
+               href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">‹ Anterior</a>
+          {% endif %}
+
+          {% for pag in paginas %}
+            {% if pag.puntos %}
+              <span class="pm-pag-puntos">…</span>
+            {% elif pag.num == page_obj.number %}
+              <span class="pm-btn pm-btn-primary pm-btn-sm pm-pag-actual">{{ pag.num }}</span>
+            {% else %}
+              <a class="pm-btn pm-btn-light pm-btn-sm"
+                 href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ pag.num }}">{{ pag.num }}</a>
+            {% endif %}
+          {% endfor %}
+
+          {% if page_obj.has_next %}
+            <a class="pm-btn pm-btn-light pm-btn-sm"
+               href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Siguiente ›</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmación Unificado -->
+<div id="modal-delete" class="pm-modal-overlay">
+  <div class="pm-modal-box">
+    <h4>Confirmar eliminación</h4>
+    <p id="modal-msg">¿Estás seguro de que deseas eliminar este registro?</p>
+    <div class="pm-modal-actions">
+      <form id="modal-form" method="post">
+        {% csrf_token %}
+        <button type="submit" class="pm-btn pm-btn-danger">Sí, eliminar</button>
+      </form>
+      <button class="pm-btn pm-btn-light" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete(tipo, id, nombre) {
+  var modal = document.getElementById('modal-delete');
+  document.getElementById('modal-msg').innerText = '¿Estás seguro de eliminar el ' + tipo + ' "' + nombre + '"?';
+  document.getElementById('modal-form').action = '/pedidos/' + tipo + 's/' + id + '/eliminar/';
+  modal.classList.add('open');
+}
+function closeModal() { document.getElementById('modal-delete').classList.remove('open'); }
+</script>
+
+{% endblock %}

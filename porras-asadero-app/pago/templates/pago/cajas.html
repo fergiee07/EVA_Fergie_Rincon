@@ -1,0 +1,321 @@
+<!-- CONSULTAR CAJAS -->
+<div id="tab-consultar-caja" class="pg-section">
+  <div class="pg-card">
+    <div class="pg-card-header">
+      <h3>Cajas registradas</h3>
+      <div class="pg-flex-gap-md">
+        <a href="{% url 'pago:recibos' %}" class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Ver todos los recibos de pago">Ver recibos</a>
+        <button class="pg-btn pg-btn-accent pg-btn-sm" onclick="showTab('abrir-caja')" data-tooltip="Abrir una nueva caja">+ Abrir caja</button>
+        <a href="{% url 'pago:dashboard' %}?tab=pendientes" class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Volver a órdenes por pagar">← Volver</a>
+      </div>
+    </div>
+    <div class="pg-card-body">
+
+            <form method="get" action="{% url 'pago:dashboard' %}" class="pg-search-bar">
+        <input type="hidden" name="tab" value="consultar-caja">
+        <input type="date" name="c_fecha" value="{{ c_fecha }}" max="{{ hoy }}"
+               data-tooltip="Fecha de apertura de la caja (no se pueden elegir fechas futuras)">
+        <button type="submit" class="pg-btn pg-btn-accent pg-btn-sm" data-tooltip="Filtrar las cajas por esa fecha">Filtrar</button>
+        <a href="{% url 'pago:dashboard' %}?tab=consultar-caja" class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Quitar el filtro de fecha">Limpiar</a>
+      </form>
+
+      <div class="pg-table-wrap">
+        <table class="pg-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Cajero</th><th>Saldo inicial</th>
+              <th>Estado</th><th>Apertura</th><th>Cierre</th>
+              <th>Observaciones</th><th class="caja-th-acciones">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for caja in cajas %}
+            <tr data-caja-pk="{{ caja.pk }}">
+              <td><strong>#{{ caja.numero }}</strong></td>
+              <td data-col="cajero">{{ caja.cajero }}</td>
+              <td><strong class="pg-text-primary">${{ caja.monto_inicial|floatformat:2 }}</strong></td>
+              <td><span class="pg-badge pg-badge-{{ caja.estado|lower }}">{{ caja.get_estado_display }}</span></td>
+              <td>{{ caja.fecha_apertura|date:"d/m/Y h:i A" }}</td>
+              <td>
+                {% if caja.fecha_cierre %}{{ caja.fecha_cierre|date:"d/m/Y h:i A" }}
+                {% else %}<span class="pg-text-muted">—</span>{% endif %}
+              </td>
+              <td data-col="observaciones" class="pg-cell-truncate pg-text-muted">
+                {{ caja.observaciones|default:"—" }}
+              </td>
+              <td class="caja-td-acciones">
+                <div class="caja-acciones">
+                <a href="{% url 'pago:caja_detalle' caja.pk %}" class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Ver el detalle completo de esta caja">
+                   Ver detalle
+                </a>
+                <button class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Editar las observaciones de esta caja"
+                        onclick="abrirEditarCaja({{ caja.pk }})">
+                   Editar
+                </button>
+                {% if caja.estado == 'ABIERTA' %}
+                <button class="pg-btn pg-btn-danger pg-btn-sm" data-tooltip="Cerrar esta caja"
+                        onclick="confirmarCierreCaja({{ caja.pk }}, '{{ caja.cajero|escapejs }}')">
+                   Cerrar
+                </button>
+                {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="8" class="pg-table-empty">
+                No hay cajas registradas en esa fecha.
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Paginación de cajas registradas (siempre visible) -->
+      {% if cajas_page.paginator.count %}
+      <div class="pg-paginacion">
+        <div class="pg-pag-info">
+          Mostrando {{ cajas_page.start_index }}–{{ cajas_page.end_index }}
+          de {{ cajas_page.paginator.count }} caja{{ cajas_page.paginator.count|pluralize }}
+        </div>
+        <div class="pg-pag-links">
+          {% if cajas_page.has_previous %}
+            <a href="?{{ cajas_qs_filtros }}&caja_page={{ cajas_page.previous_page_number }}" class="pg-btn pg-btn-light pg-btn-sm">« Anterior</a>
+          {% endif %}
+
+          {% for p in cajas_paginas %}
+            {% if p.puntos %}
+              <span class="pg-pag-puntos">…</span>
+            {% elif p.num == cajas_page.number %}
+              <span class="pg-btn pg-btn-accent pg-btn-sm pg-pag-actual">{{ p.num }}</span>
+            {% else %}
+              <a href="?{{ cajas_qs_filtros }}&caja_page={{ p.num }}" class="pg-btn pg-btn-light pg-btn-sm">{{ p.num }}</a>
+            {% endif %}
+          {% endfor %}
+
+          {% if cajas_page.has_next %}
+            <a href="?{{ cajas_qs_filtros }}&caja_page={{ cajas_page.next_page_number }}" class="pg-btn pg-btn-light pg-btn-sm">Siguiente »</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+</div>
+
+
+<!-- DETALLE CAJA -->
+<div id="tab-detalle-caja" class="pg-section">
+  {% if caja_seleccionada %}
+  <div class="pg-card">
+    <div class="pg-card-header">
+      <h3> Caja #{{ caja_seleccionada.numero }} — {{ caja_seleccionada.cajero }}</h3>
+      <div class="pg-flex-gap-md">
+        <span class="pg-badge pg-badge-{{ caja_seleccionada.estado|lower }}">
+          {{ caja_seleccionada.get_estado_display }}
+        </span>
+        {% if caja_seleccionada.estado == 'ABIERTA' %}
+        <button class="pg-btn pg-btn-danger pg-btn-sm" data-tooltip="Cerrar esta caja"
+                onclick="confirmarCierreCaja({{ caja_seleccionada.pk }}, '{{ caja_seleccionada.cajero|escapejs }}')">
+           Cerrar caja
+        </button>
+        {% endif %}
+        <button class="pg-btn pg-btn-light pg-btn-sm" onclick="showTab('consultar-caja')" data-tooltip="Volver a la lista de cajas">← Volver</button>
+      </div>
+    </div>
+    <div class="pg-card-body">
+
+      <!-- ── TARJETAS UNIFICADAS ── -->
+      <div class="cmeta-grid">
+
+        <div class="cmeta-card cmeta-apertura">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl">Apertura</span>
+            <span class="cmeta-val">{{ caja_seleccionada.fecha_apertura|date:"d/m/Y" }}</span>
+            <span class="cmeta-sub">{{ caja_seleccionada.fecha_apertura|date:"h:i A" }} </span>
+          </div>
+        </div>
+
+        <div class="cmeta-card cmeta-saldo">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl">monto inicial</span>
+            <span class="cmeta-val">${{ monto_inicial_fmt }}</span>
+          </div>
+        </div>
+
+        <div class="cmeta-card cmeta-ingresos">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl">pagos confirmados</span>
+            <span class="cmeta-val">${{ total_ingresos_fmt }}</span>
+          </div>
+        </div>
+
+        <div class="cmeta-card cmeta-pendientes">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl">Pagos pendientes</span>
+            <span class="cmeta-val">${{ total_pendientes_fmt }}</span>
+          </div>
+        </div>
+
+        <div class="cmeta-card cmeta-saldo-fin">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl"> Monto final</span>
+            <span class="cmeta-val">${{ saldo_final_fmt }}</span>
+          </div>
+        </div>
+
+        {% if caja_seleccionada.fecha_cierre %}
+        <div class="cmeta-card cmeta-cierre">
+          <div class="cmeta-icon"></div>
+          <div class="cmeta-body">
+            <span class="cmeta-lbl">Cierre</span>
+            <span class="cmeta-val">{{ caja_seleccionada.fecha_cierre|date:"d/m/Y" }}</span>
+            <span class="cmeta-sub">{{ caja_seleccionada.fecha_cierre|date:"h:i A" }} </span>
+          </div>
+        </div>
+        {% endif %}
+
+
+
+      </div>
+
+      <!-- ── TABLA DE PAGOS ── -->
+      <h3 class="caja-pagos-title">
+        Pagos en esta caja
+        <span class="caja-pagos-count">({{ pagos_caja.count }})</span>
+      </h3>
+
+      {% if pagos_caja %}
+      <div class="pg-table-wrap">
+        <table class="pg-table">
+          <thead>
+            <tr>
+              <th>#</th><th>Cliente</th><th>Método</th>
+              <th>Monto</th><th>Estado</th><th>Fecha</th><th>Referencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pago in pagos_caja %}
+            <tr>
+              <td><strong>#{{ forloop.counter }}</strong></td>
+
+              <td>
+                {% if pago.pedido and pago.pedido.cliente %}
+                  {{ pago.pedido.cliente }}
+                {% else %}
+                  <span class="pg-text-muted">—</span>
+                {% endif %}
+              </td>
+              <td>{{ pago.get_metodo_pago_display }}</td>
+              <td><strong class="pg-text-primary">${{ pago.monto|floatformat:2 }}</strong></td>
+              <td>
+                {% if pago.pedido %}
+                  <span class="pg-badge pg-badge-{{ pago.pedido.estado|lower }}">{{ pago.pedido.get_estado_display }}</span>
+                {% else %}
+                  <span class="pg-badge pg-badge-aprobado">Aprobado</span>
+                {% endif %}
+              </td>
+              <td>{{ pago.fecha_pago|date:"d/m/Y H:i" }}</td>
+              <td>
+                {% if pago.referencia %}
+                  <span class="cref-badge">{{ pago.referencia }}</span>
+                {% else %}
+                  <span class="pg-text-muted">—</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+          
+        </table>
+      </div>
+      {% else %}
+        <p class="pg-caja-empty">
+           No hay pagos registrados en esta caja aún.
+        </p>
+      {% endif %}
+
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+
+<!-- ABRIR CAJA -->
+<div id="tab-abrir-caja" class="pg-section">
+  <div class="pg-card">
+    <div class="pg-card-header">
+      <h3>Abrir caja</h3>
+      <a href="{% url 'pago:dashboard' %}?tab=pendientes" class="pg-btn pg-btn-light pg-btn-sm" data-tooltip="Volver a órdenes por pagar">← Volver</a>
+    </div>
+    <div class="pg-card-body">
+      <form method="post" action="{% url 'pago:dashboard' %}" class="pg-form caja-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="abrir_caja">
+
+        <p class="caja-form-intro">Registra el dinero con el que empieza el turno y quién queda a cargo de la caja.</p>
+
+        <div class="caja-form-grid">
+          <div class="caja-field{% if form_apertura.monto_inicial.errors %} has-error{% endif %}">
+            <label for="{{ form_apertura.monto_inicial.id_for_label }}">Monto inicial ($)</label>
+            {{ form_apertura.monto_inicial }}
+            {% if form_apertura.monto_inicial.errors %}
+              <p class="pg-field-error">{{ form_apertura.monto_inicial.errors.0 }}</p>
+            {% else %}
+              <p class="pg-field-hint">Efectivo con el que inicia la caja (entre $100.000 y $1.000.000).</p>
+            {% endif %}
+          </div>
+
+          <div class="caja-field{% if form_apertura.cajero.errors %} has-error{% endif %}">
+            <label for="{{ form_apertura.cajero.id_for_label }}">Responsable / Cajero</label>
+            {{ form_apertura.cajero }}
+            {% if form_apertura.cajero.errors %}
+              <p class="pg-field-error">{{ form_apertura.cajero.errors.0 }}</p>
+            {% else %}
+              <p class="pg-field-hint">Administrador o cajero a cargo.</p>
+            {% endif %}
+          </div>
+
+          <div class="caja-field">
+            <label for="fecha-apertura-display">Fecha y hora de apertura</label>
+            <div class="pg-input-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+              <input type="text" id="fecha-apertura-display" readonly data-tooltip="Se registra automáticamente al abrir la caja">
+            </div>
+            <p class="pg-field-hint">Se registra automáticamente.</p>
+          </div>
+
+          <div class="caja-field">
+            <label>Estado</label>
+            <span class="caja-estado-badge">
+              <span class="caja-estado-dot"></span>
+              Abierta
+            </span>
+            <p class="pg-field-hint">La caja queda abierta al guardar.</p>
+          </div>
+
+          <div class="caja-field full">
+            <label for="{{ form_apertura.observaciones.id_for_label }}">Observaciones <span class="pg-label-optional">(opcional)</span></label>
+            {{ form_apertura.observaciones }}
+          </div>
+        </div>
+        {% if form_apertura.errors %}
+        <div class="pg-alert pg-alert-danger pg-mt-1"> Revisa los campos e intenta de nuevo.</div>
+        {% endif %}
+        <div class="pg-form-actions">
+          <button type="submit" class="pg-btn pg-btn-accent" data-tooltip="Guardar la apertura de esta caja">Abrir caja</button>
+          <a href="{% url 'pago:dashboard' %}?tab=pendientes" class="pg-btn pg-btn-light" data-tooltip="Descartar y volver a órdenes por pagar">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

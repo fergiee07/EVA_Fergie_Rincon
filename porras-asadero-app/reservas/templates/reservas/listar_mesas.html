@@ -1,0 +1,113 @@
+{% extends "base 2.html" %}
+{% block title %}Mesas{% endblock title %}
+{% load static %}
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="{% static 'css/reservas.css' %}">
+
+<div class="mc-wrapper">
+<div class="mc-banner-wrap">
+  <div class="mc-banner-box">
+    <div>
+      <h1 class="mc-banner-title">Mesas registradas</h1>
+      <p class="mc-banner-sub">Consulta y edita las mesas del restaurante</p>
+    </div>
+  </div>
+</div>
+
+<div class="mc-wrap">
+  <div class="mc-volver-bar"><a href="{% url 'reserva_inicio' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero de reservas">← Volver</a></div>
+
+  {% if messages %}
+    {% for msg in messages %}
+      <div class="{% if msg.tags == 'error' %}mc-msg-err{% else %}mc-msg-ok{% endif %}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <div class="mc-card mc-card-flush">
+    <div class="mc-table-wrap">
+      <table class="mc-table">
+        <thead>
+          <tr>
+            <th>Mesa</th>
+            <th>Capacidad</th>
+            <th>Ubicación</th>
+            <th>Estado</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for mesa in mesas %}
+          <tr>
+            <td>Mesa {{ mesa.numero_mesa }}</td>
+            <td>{{ mesa.capacidad }} personas</td>
+            <td>{{ mesa.ubicacion }}</td>
+            <td>
+              {% if mesa.estado == 'LIBRE' %}
+                <span class="mc-badge mc-badge-ok">Libre</span>
+              {% elif mesa.estado == 'OCUPADA' %}
+                <span class="mc-badge mc-badge-danger">Ocupada</span>
+              {% elif mesa.estado == 'RESERVADA' %}
+                <span class="mc-badge mc-badge-warn">Reservada</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="mc-action-btns">
+                <a href="{% url 'actualizar_mesa' mesa.numero_mesa %}" class="mc-icon-btn edit" data-tooltip="Editar esta mesa">
+                  <i class="bi bi-pencil-fill"></i> Editar
+                </a>
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="5" class="mc-empty">
+              <div class="mc-empty-icon"><i class="bi bi-table"></i></div>
+              <p>No hay mesas registradas</p>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    {% if page_obj.paginator.count %}
+    <div class="mc-paginacion">
+      <span class="mc-pag-info">
+        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }} de {{ page_obj.paginator.count }} {% if page_obj.paginator.count == 1 %}mesa{% else %}mesas{% endif %}
+      </span>
+
+      {% if page_obj.paginator.num_pages > 1 %}
+      <div class="mc-pag-links">
+        {% if page_obj.has_previous %}
+        <a href="?page={{ page_obj.previous_page_number }}"
+           class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Página anterior">← Anterior</a>
+        {% endif %}
+
+        {% for p in paginas %}
+          {% if p.puntos %}
+            <span class="mc-pag-puntos">…</span>
+          {% elif p.num == page_obj.number %}
+            <span class="pm-btn pm-btn-primary pm-btn-sm">{{ p.num }}</span>
+          {% else %}
+            <a href="?page={{ p.num }}"
+               class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Ir a la página {{ p.num }}">{{ p.num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}"
+           class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Página siguiente">Siguiente →</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+</div><!-- /.mc-wrapper -->
+
+<script src="{% static 'js/reservas_nav_tooltips.js' %}" defer></script>
+
+{% endblock %}

@@ -1,0 +1,693 @@
+{% extends 'base 2.html' %}
+{% block title %}Usuarios{% endblock title %}
+{% load static %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">
+
+<div class="usr-page">
+  <div class="panel-container">
+
+    <div class="usr-tabs">
+        <button class="usr-tab activo" onclick="nav('lista')" data-tooltip="Ver la lista de todos los usuarios">
+            <i class="bi bi-people"></i> Usuarios
+        </button>
+        <button class="usr-tab usr-tab-oculto" onclick="nav('perfil')" id="tab-perfil" data-tooltip="Ver el perfil completo de este usuario">
+            <i class="bi bi-person-circle"></i> <span id="tab-perfil-txt">Perfil</span>
+        </button>
+        {% if request.user.rol == 'ADMIN' or request.user.is_superuser %}
+        <button class="usr-tab tab-nuevo" onclick="nav('crear')" data-tooltip="Registrar un nuevo usuario">
+            <i class="bi bi-person-plus"></i> Nuevo usuario
+        </button>
+        {% endif %}
+        <a href="{% url 'inicio_usuarios' %}" class="usr-tab tab-panel" data-tooltip="Volver al panel principal">
+            <i class="bi bi-arrow-left"></i> Regresar al panel
+        </a>
+    </div>
+
+    <!-- ══ LISTA ══ -->
+    <div id="sec-lista" class="usr-sec activa">
+        <div class="sec-hdr">
+            <h2>Gestión de <span>Usuarios</span></h2>
+            <p>Consulta, edita y administra todo el personal del sistema</p>
+        </div>
+        <div class="stats-grid" id="stats-ctn"></div>
+        <div class="filtros">
+            <input id="f-buscar" type="text" placeholder="🔍  Buscar nombre, usuario o correo…" oninput="renderTabla()" data-tooltip="Escribe para buscar">
+            <select id="f-rol" onchange="renderTabla()" data-tooltip="Filtra por rol">
+                <option value="">Todos los roles</option>
+                <option>Administrador</option>
+                <option>Mesero</option><option>Cajero</option><option>Cocina</option>
+            </select>
+            <select id="f-est" onchange="renderTabla()" data-tooltip="Filtra por estado">
+                <option value="">Todos los estados</option>
+                <option value="activo">Activo</option>
+                <option value="inactivo">Inactivo</option>
+            </select>
+        </div>
+        <div class="usr-card usr-card-flush">
+            <div class="tbl-wrap">
+                <table class="usr-tbl">
+                    <thead><tr>
+                        <th>Usuario</th><th>Nombre</th><th>Correo</th>
+                        <th>Rol</th><th>Estado</th><th>Acciones</th>
+                    </tr></thead>
+                    <tbody id="tbody"></tbody>
+                </table>
+            </div>
+
+            <!-- Paginación (la dibuja el JavaScript de abajo) -->
+            <div id="usr-paginacion" class="usr-paginacion"></div>
+        </div>
+    </div>
+
+    <!-- ══ PERFIL ══ -->
+    <div id="sec-perfil" class="usr-sec">
+        <div class="sec-back-row">
+            <button class="btn btn-out btn-out-sm" onclick="nav('lista')" data-tooltip="Volver a la lista de usuarios">← Volver</button>
+            <div>
+                <h2 id="p-titulo" class="sec-title">Perfil</h2>
+                <p id="p-sub" class="sec-subtitle">Información completa</p>
+            </div>
+        </div>
+        <div id="perfil-ctn"></div>
+    </div>
+
+    <!-- ══ CREAR/EDITAR ══ -->
+    <div id="sec-crear" class="usr-sec">
+        <div class="sec-back-row">
+            <button class="btn btn-out btn-out-sm" onclick="nav('lista')" data-tooltip="Volver a la lista de usuarios">← Volver</button>
+            <div>
+                <h2 id="cr-titulo" class="sec-title">Nuevo usuario</h2>
+                <p id="cr-sub" class="sec-subtitle">Completa los datos del nuevo integrante</p>
+            </div>
+        </div>
+
+        <div class="usr-card">
+            <div class="c-label">Datos personales</div>
+            <div class="fg2">
+                <div><label class="f-label">Nombre *</label><input class="f-inp" id="u-nom" placeholder="Ej: Juan Carlos"></div>
+                <div><label class="f-label">Apellido *</label><input class="f-inp" id="u-ape" placeholder="Ej: Pérez López"></div>
+            </div>
+            <div class="fg2">
+                <div>
+                    <label class="f-label">Tipo de documento *</label>
+                    <select class="f-sel" id="u-tdoc">
+                        <option value="">— Seleccionar —</option>
+                        <option>Cédula de Ciudadanía</option><option>Cédula de Extranjería</option>
+                        <option>Tarjeta de Identidad</option><option>Pasaporte</option>
+                    </select>
+                </div>
+                <div><label class="f-label">Número de documento *</label><input class="f-inp" id="u-doc" placeholder="Ej: 1234567890" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"></div>
+            </div>
+            <div class="fg2">
+                <div><label class="f-label">Correo electrónico *</label><input type="email" class="f-inp" id="u-email" placeholder="correo@porras.com"></div>
+                <div><label class="f-label">Teléfono *</label><input type="tel" class="f-inp" id="u-tel" placeholder="3001234567" maxlength="10" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)"></div>
+            </div>
+            <div><label class="f-label">Dirección</label><input class="f-inp" id="u-dir" placeholder="Ej: Calle 93 # 15-20, Bogotá"></div>
+        </div>
+
+        <div class="usr-card">
+            <div class="c-label">Credenciales de acceso</div>
+            <div class="fg3">
+                <div><label class="f-label">Nombre de usuario *</label><input class="f-inp" id="u-user" placeholder="Ej: jperez"></div>
+                <div>
+                    <label class="f-label">Rol *</label>
+                    <select class="f-sel" id="u-rol">
+                        <option value="">— Seleccionar —</option>
+                        <option>Administrador</option>
+                        <option>Mesero</option><option>Cajero</option><option>Cocina</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="f-label">Estado</label>
+                    <select class="f-sel" id="u-est"><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select>
+                </div>
+            </div>
+            <div id="pw-nuevo">
+                <div class="fg2">
+                    <div>
+                        <label class="f-label">Contraseña *</label>
+                        <div class="pw-wrap"><input type="password" class="f-inp" id="u-pw" placeholder="Mínimo 6 caracteres"><button class="pw-tog" type="button" onclick="tPw('u-pw',this)">Ver</button></div>
+                    </div>
+                    <div>
+                        <label class="f-label">Confirmar contraseña *</label>
+                        <div class="pw-wrap"><input type="password" class="f-inp" id="u-pw2" placeholder="Repite la contraseña"><button class="pw-tog" type="button" onclick="tPw('u-pw2',this)">Ver</button></div>
+                    </div>
+                </div>
+            </div>
+            <div id="pw-edit" class="usr-tab-oculto">
+                <label class="pw-edit-label">
+                    <input type="checkbox" id="cb-pw" onchange="tPwEdit()"> Cambiar contraseña
+                </label>
+                <div id="pw-edit-campos" class="usr-tab-oculto">
+                    <div class="fg2">
+                        <div>
+                            <label class="f-label">Nueva contraseña</label>
+                            <div class="pw-wrap"><input type="password" class="f-inp" id="u-pw-e" placeholder="Mínimo 6 caracteres"><button class="pw-tog" type="button" onclick="tPw('u-pw-e',this)">Ver</button></div>
+                        </div>
+                        <div>
+                            <label class="f-label">Confirmar</label>
+                            <div class="pw-wrap"><input type="password" class="f-inp" id="u-pw2-e" placeholder="Repite"><button class="pw-tog" type="button" onclick="tPw('u-pw2-e',this)">Ver</button></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="usr-card">
+            <div class="c-label">Notas internas</div>
+            <textarea class="f-ta" id="u-notas" placeholder="Información adicional sobre este usuario…"></textarea>
+            <div class="btn-row">
+                <button class="btn btn-out" onclick="limpiar()" data-tooltip="Borrar todo lo escrito en el formulario">Limpiar</button>
+                <button class="btn btn-ok" onclick="guardar()" id="btn-grd" data-tooltip="Guardar este usuario">
+                    <i class="bi bi-person-check"></i> Crear usuario
+                </button>
+            </div>
+        </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="m-bg" id="m-ver">
+    <div class="m-box">
+        <div class="m-hdr">
+            <h3 id="m-titulo">Usuario</h3>
+            <button class="m-cls" onclick="cModal('m-ver')" data-tooltip="Cerrar">×</button>
+        </div>
+        <div id="m-body"></div>
+    </div>
+</div>
+
+<div class="cf-bg" id="cf-bg">
+    <div class="cf-box">
+        <h3 id="cf-tit">¿Estás seguro?</h3>
+        <p id="cf-msg">Esta acción no se puede deshacer.</p>
+        <div class="cf-actions">
+            <button class="btn btn-out" onclick="cConfirm()" data-tooltip="Cancelar y volver sin eliminar">Cancelar</button>
+            <button class="btn btn-del2" id="cf-ok" data-tooltip="Confirmar y eliminar este usuario">Eliminar</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="django-es-admin" data-admin="{% if request.user.rol == 'ADMIN' or request.user.is_superuser %}1{% else %}0{% endif %}" style="display:none"></div>
+
+<script>
+(function(){
+
+const ES_ADMIN = document.getElementById('django-es-admin').dataset.admin === '1';
+
+const PERMS=['Ver reservas','Crear reservas','Editar reservas','Eliminar reservas',
+             'Ver mesas','Gestionar mesas','Ver reportes','Gestionar pagos',
+             'Ver usuarios','Gestionar usuarios','Configuración','Acceso total'];
+const COLS=['#1A1008','#C0392B','#E8651A','#8B2000','#D4A017','#633806','#C0502A'];
+
+// ★ PAGINACIÓN de la tabla de usuarios (se hace en el navegador)
+const POR_PAGINA = 10;     // usuarios por página
+let paginaActual = 1;
+
+let djangoData = [];
+try {
+    djangoData = JSON.parse('{{ personal_list_json|escapejs }}');
+} catch(e) {
+    djangoData = [];
+}
+
+let uList = djangoData.length ? djangoData : JSON.parse(localStorage.getItem('poa_u') || '[]');
+if(djangoData.length) localStorage.setItem('poa_u', JSON.stringify(uList));
+
+let editId = null;
+const save = () => localStorage.setItem('poa_u', JSON.stringify(uList));
+
+function getCookie(name) {
+    let val = null;
+    if (document.cookie && document.cookie !== '') {
+        document.cookie.split(';').forEach(c => {
+            c = c.trim();
+            if (c.startsWith(name + '=')) val = decodeURIComponent(c.slice(name.length + 1));
+        });
+    }
+    return val;
+}
+
+const col = (i) => COLS[i % COLS.length];
+const ini = (n, a) => ((n||'?')[0] + (a||'?')[0]).toUpperCase();
+const bRol = (r) => {
+    const m = {Administrador:'b-admin', Mesero:'b-mesero', Cajero:'b-cajero', Cocina:'b-cocina'};
+    return `<span class="bdg ${m[r]||'b-admin'}">${r}</span>`;
+};
+const bEst = (e) => `<span class="bdg ${e==='activo'?'b-activo':'b-inactivo'}">${e}</span>`;
+
+const avSm = (u, idx) => u.foto
+    ? `<img src="${u.foto}" style="width:38px;height:38px;border-radius:50%;object-fit:cover;flex-shrink:0;" loading="lazy">`
+    : `<div class="av" style="background:${col(idx)}">${ini(u.nom, u.ape)}</div>`;
+
+const avLg = (u, idx) => u.foto
+    ? `<img src="${u.foto}" style="width:72px;height:72px;border-radius:50%;object-fit:cover;flex-shrink:0;border:3px solid #FDF7EC;" loading="lazy">`
+    : `<div class="av-lg" style="background:${col(idx)}">${ini(u.nom, u.ape)}</div>`;
+
+window.nav = function(id) {
+    if (id === 'crear' && !ES_ADMIN) { toast('No tienes permisos para crear usuarios', 'err'); return; }
+    document.querySelectorAll('.usr-sec').forEach(s => s.classList.remove('activa'));
+    document.getElementById('sec-' + id).classList.add('activa');
+    document.querySelectorAll('.usr-tab').forEach(t => t.classList.remove('activo'));
+    document.querySelectorAll('.usr-tab').forEach(t => {
+        if (t.getAttribute('onclick') && t.getAttribute('onclick').includes("'" + id + "'"))
+            t.classList.add('activo');
+    });
+    if (id === 'lista') { stats(); renderTabla(); }
+    if (id === 'crear' && !editId) { limpiar(); }
+};
+
+function toast(msg, tipo) {
+    // Usa la ventana de avisos (cuadro crema con "Aceptar") de base 2.html.
+    // Si por alguna razón no existe, usa el aviso pequeño de antes.
+    if (typeof window.mostrarAviso === 'function') {
+        if (tipo === 'ok') window.mostrarAviso(msg, 'Listo', 'success');
+        else window.mostrarAviso(msg, 'Atención', 'error');
+        return;
+    }
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show ' + (tipo || '');
+    clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+window.cConfirm = () => document.getElementById('cf-bg').classList.remove('open');
+
+function confirm2(tit, msg, cb) {
+    document.getElementById('cf-tit').textContent = tit;
+    document.getElementById('cf-msg').textContent = msg;
+    document.getElementById('cf-ok').onclick = () => { cConfirm(); cb(); };
+    document.getElementById('cf-bg').classList.add('open');
+}
+window.cModal = id => document.getElementById(id).classList.remove('open');
+
+function stats() {
+    const t  = uList.length,
+          a  = uList.filter(u => u.e === 'activo').length,
+          i  = uList.filter(u => u.e === 'inactivo').length,
+          ad = uList.filter(u => u.rol === 'Administrador').length;
+    document.getElementById('stats-ctn').innerHTML =
+        `<div class="stat-box"><div class="stat-num">${t}</div><div class="stat-lbl"><span class="s-dot" style="background:#1A1008"></span>Total</div></div>
+         <div class="stat-box"><div class="stat-num">${a}</div><div class="stat-lbl"><span class="s-dot" style="background:#E8651A"></span>Activos</div></div>
+         <div class="stat-box"><div class="stat-num">${i}</div><div class="stat-lbl"><span class="s-dot" style="background:#C0392B"></span>Inactivos</div></div>
+         <div class="stat-box"><div class="stat-num">${ad}</div><div class="stat-lbl"><span class="s-dot" style="background:#D4A017"></span>Admins</div></div>`;
+}
+
+// Números de página a mostrar: 1 … anterior, actual, siguiente … última
+function numerosPagina(actual, total) {
+    const set = new Set([1, total, actual, actual - 1, actual + 1]);
+    const nums = Array.from(set).filter(n => n >= 1 && n <= total).sort((a, b) => a - b);
+    const resultado = [];
+    let previo = 0;
+    nums.forEach(n => {
+        if (n - previo > 1) resultado.push('...');
+        resultado.push(n);
+        previo = n;
+    });
+    return resultado;
+}
+
+// Dibuja los botones de página debajo de la tabla.
+function pintarPaginacion(total) {
+    const cont = document.getElementById('usr-paginacion');
+    if (!cont) return;
+    if (!total) { cont.innerHTML = ''; return; }
+
+    const totalPaginas = Math.max(1, Math.ceil(total / POR_PAGINA));
+    const inicio = (paginaActual - 1) * POR_PAGINA + 1;
+    const fin = Math.min(paginaActual * POR_PAGINA, total);
+
+    let links = '';
+    if (paginaActual > 1) {
+        links += `<button type="button" class="btn-ac" onclick="irPagina(${paginaActual - 1})">« Anterior</button>`;
+    }
+    numerosPagina(paginaActual, totalPaginas).forEach(n => {
+        if (n === '...') {
+            links += '<span class="usr-pag-puntos">…</span>';
+        } else if (n === paginaActual) {
+            links += `<span class="btn-ac usr-pag-actual">${n}</span>`;
+        } else {
+            links += `<button type="button" class="btn-ac" onclick="irPagina(${n})">${n}</button>`;
+        }
+    });
+    if (paginaActual < totalPaginas) {
+        links += `<button type="button" class="btn-ac" onclick="irPagina(${paginaActual + 1})">Siguiente »</button>`;
+    }
+
+    cont.innerHTML = `
+        <div class="usr-pag-info">Mostrando ${inicio}–${fin} de ${total} usuario${total !== 1 ? 's' : ''}</div>
+        <div class="usr-pag-links">${links}</div>`;
+}
+
+// Cambia de página (mantiene búsqueda y filtros).
+window.irPagina = function(n) {
+    paginaActual = n;
+    renderTabla(true);
+};
+
+// Sin argumentos vuelve a la página 1 (al buscar o filtrar);
+// con `true` se queda en la página actual (al cambiar de página o borrar).
+window.renderTabla = function(mantenerPagina) {
+    if (mantenerPagina !== true) paginaActual = 1;
+    stats();
+    const q = document.getElementById('f-buscar').value.toLowerCase();
+    const r = document.getElementById('f-rol').value;
+    const e = document.getElementById('f-est').value;
+    let li = uList.filter(u =>
+        (!q || u.nom.toLowerCase().includes(q) || u.ape.toLowerCase().includes(q) ||
+               u.user.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)) &&
+        (!r || u.rol === r) && (!e || u.e === e));
+    const tb = document.getElementById('tbody');
+    if (!li.length) {
+        tb.innerHTML = `<tr><td colspan="7"><div class="vacio"><div class="v-ic">👤</div><p>Sin resultados con esos filtros</p></div></td></tr>`;
+        pintarPaginacion(0);
+        return;
+    }
+
+    // Si la página actual quedó fuera de rango (por ejemplo al borrar), se ajusta.
+    const totalPaginas = Math.max(1, Math.ceil(li.length / POR_PAGINA));
+    if (paginaActual > totalPaginas) paginaActual = totalPaginas;
+    if (paginaActual < 1) paginaActual = 1;
+
+    const desde = (paginaActual - 1) * POR_PAGINA;
+    const pagina = li.slice(desde, desde + POR_PAGINA);
+
+    tb.innerHTML = pagina.map(u => `
+        <tr id="fila-${u.id}">
+          <td><div style="display:flex;align-items:center;gap:9px">
+              ${avSm(u, uList.indexOf(u))}
+              <strong>@${u.user}</strong></div></td>
+          <td>${u.nom} ${u.ape}</td>
+          <td style="font-size:.83rem;color:var(--muted)">${u.email}</td>
+          <td>${bRol(u.rol)}</td>
+          <td>${bEst(u.e)}</td>
+          <td><div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="btn-ac btn-ver" data-tooltip="Ver el perfil completo" onclick="verPerfil(${u.id})">Ver perfil</button>
+              ${ES_ADMIN ? `<button class="btn-ac btn-edit" data-tooltip="Editar este usuario" onclick="editar(${u.id})">Editar</button>
+              <button class="btn-ac btn-del" data-tooltip="Eliminar este usuario" onclick="pedirDel(${u.id})">Eliminar</button>` : ''}
+          </div></td>
+        </tr>`).join('');
+
+    pintarPaginacion(li.length);
+};
+
+window.verPerfil = function(id) {
+    const u = uList.find(x => x.id === id); if (!u) return;
+    const idx = uList.indexOf(u);
+    document.getElementById('p-titulo').textContent = u.nom + ' ' + u.ape;
+    document.getElementById('p-sub').textContent = '@' + u.user + ' · ' + u.rol;
+    const tp = document.getElementById('tab-perfil');
+    tp.style.display = '';
+    document.getElementById('tab-perfil-txt').textContent = u.nom;
+    document.getElementById('perfil-ctn').innerHTML = `
+        <div class="p-hero">
+            ${avLg(u, idx)}
+            <div class="p-hero-info">
+                <h3>${u.nom} ${u.ape}</h3>
+                <div class="sub">@${u.user}</div>
+                <div class="p-meta">${bRol(u.rol)} ${bEst(u.e)}</div>
+            </div>
+        </div>
+        <div class="usr-card">
+            <div class="c-label">Información personal</div>
+            <div class="det-g">
+                <div class="det-it"><div class="det-k">Nombre completo</div><div class="det-v">${u.nom} ${u.ape}</div></div>
+                <div class="det-it"><div class="det-k">Correo</div><div class="det-v" style="font-weight:400;font-size:.85rem">${u.email}</div></div>
+                <div class="det-it"><div class="det-k">Teléfono</div><div class="det-v">${u.tel||'—'}</div></div>
+                <div class="det-it"><div class="det-k">Documento</div><div class="det-v">${u.tdoc?u.tdoc+' '+u.doc:u.doc||'—'}</div></div>
+                <div class="det-it" style="grid-column:1/-1"><div class="det-k">Dirección</div><div class="det-v" style="font-weight:400">${u.dir||'—'}</div></div>
+            </div>
+        </div>
+        <div class="usr-card">
+            <div class="c-label">Cuenta del sistema</div>
+            <div class="det-g">
+                <div class="det-it"><div class="det-k">Usuario</div><div class="det-v">@${u.user}</div></div>
+                <div class="det-it"><div class="det-k">Rol</div><div class="det-v">${bRol(u.rol)}</div></div>
+                <div class="det-it"><div class="det-k">Estado</div><div class="det-v">${bEst(u.e)}</div></div>
+                <div class="det-it"><div class="det-k">Último acceso</div><div class="det-v" style="font-weight:400;font-size:.85rem">${u.acc||'—'}</div></div>
+                <div class="det-it"><div class="det-k">Registro</div><div class="det-v" style="font-weight:400;font-size:.85rem">${new Date(u.cr).toLocaleString('es-CO')}</div></div>
+            </div>
+        </div>
+        <div class="usr-card">
+            <div class="c-label">Permisos asignados (${(u.perms||[]).length})</div>
+            <div class="perm-g">
+                ${PERMS.map(p => `<div class="perm-it ${(u.perms||[]).includes(p)?'on':''}">
+                    <div class="perm-dot"></div>${p}</div>`).join('')}
+            </div>
+        </div>
+        ${u.notas ? `<div class="usr-card"><div class="c-label">Notas internas</div><p style="font-size:.88rem;color:#6B5A3E;line-height:1.6">${u.notas}</p></div>` : ''}
+        <div style="display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.5rem">
+            ${ES_ADMIN ? `
+            <button class="btn btn-ok" data-tooltip="Editar este usuario" onclick="editar(${u.id})"><i class="bi bi-pencil"></i> Editar</button>
+            <button class="btn btn-del2" data-tooltip="Eliminar este usuario" onclick="nav('lista');pedirDel(${u.id})"><i class="bi bi-trash"></i> Eliminar</button>
+            ` : ''}
+        </div>`;
+    nav('perfil');
+};
+
+window.editar = function(id) {
+    if (!ES_ADMIN) { toast('No tienes permisos para editar usuarios', 'err'); return; }
+    const u = uList.find(x => x.id === id); if (!u) return;
+    editId = id; nav('crear');
+    setTimeout(() => {
+        document.getElementById('cr-titulo').textContent = 'Editar usuario';
+        document.getElementById('cr-sub').textContent = 'Modificando datos de ' + u.nom + ' ' + u.ape;
+        document.getElementById('btn-grd').innerHTML = '<i class="bi bi-check-lg"></i> Guardar cambios';
+        document.getElementById('u-nom').value   = u.nom;
+        document.getElementById('u-ape').value   = u.ape;
+        document.getElementById('u-email').value = u.email;
+        document.getElementById('u-tel').value   = u.tel || '';
+        document.getElementById('u-doc').value   = u.doc || '';
+        document.getElementById('u-tdoc').value  = u.tdoc || '';
+        document.getElementById('u-dir').value   = u.dir || '';
+        document.getElementById('u-user').value  = u.user;
+        document.getElementById('u-rol').value   = u.rol;
+        document.getElementById('u-est').value   = u.e;
+        document.getElementById('u-notas').value = u.notas || '';
+        document.getElementById('pw-nuevo').style.display = 'none';
+        document.getElementById('pw-edit').style.display  = '';
+        document.getElementById('cb-pw').checked = false;
+        document.getElementById('pw-edit-campos').style.display = 'none';
+    }, 30);
+};
+
+// ── Errores debajo de cada campo (texto rojo + borde rojo) ──
+function marcarError(id, msg) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('f-error');
+    el.setAttribute('aria-invalid', 'true');
+    const destino = el.closest('.pw-wrap') || el;
+    if (destino.nextElementSibling && destino.nextElementSibling.classList.contains('f-msg')) {
+        destino.nextElementSibling.textContent = msg;
+        return;
+    }
+    const m = document.createElement('div');
+    m.className = 'f-msg';
+    m.setAttribute('role', 'alert');
+    m.textContent = msg;
+    destino.insertAdjacentElement('afterend', m);
+}
+
+function quitarError(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove('f-error');
+    el.removeAttribute('aria-invalid');
+    const destino = el.closest('.pw-wrap') || el;
+    const sig = destino.nextElementSibling;
+    if (sig && sig.classList.contains('f-msg')) sig.remove();
+}
+
+function limpiarErrores() {
+    document.querySelectorAll('#sec-crear .f-error').forEach(quitarError);
+    document.querySelectorAll('#sec-crear .f-msg').forEach(m => m.remove());
+}
+
+// Al escribir o cambiar un campo, se le quita su error
+['input', 'change'].forEach(ev =>
+    document.getElementById('sec-crear').addEventListener(ev, e => quitarError(e.target)));
+
+window.guardar = function() {
+    if (!ES_ADMIN) { toast('No tienes permisos para guardar usuarios', 'err'); return; }
+    limpiarErrores();
+    const v = id => (document.getElementById(id) || {}).value || '';
+    const nom = v('u-nom').trim();
+    const ape = v('u-ape').trim();
+    const ema = v('u-email').trim();
+    const usr = v('u-user').trim();
+    const rol = v('u-rol');
+    const tel = v('u-tel').trim();
+    const doc = v('u-doc').trim();
+
+    // Campos obligatorios: cada uno muestra su mensaje en rojo debajo del campo
+    if (!nom) marcarError('u-nom',   'El nombre es obligatorio');
+    if (!ape) marcarError('u-ape',   'El apellido es obligatorio');
+    if (!ema) marcarError('u-email', 'El correo electrónico es obligatorio');
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(ema)) marcarError('u-email', 'El correo electrónico no es válido');
+    if (!usr) marcarError('u-user',  'El nombre de usuario es obligatorio');
+    else if (!editId && uList.find(u => u.user === usr)) marcarError('u-user', 'Ese nombre de usuario ya existe');
+    if (!rol) marcarError('u-rol',   'Selecciona un rol');
+
+    if (!v('u-tdoc')) marcarError('u-tdoc', 'Selecciona el tipo de documento');
+
+    if (!doc) marcarError('u-doc', 'El número de documento es obligatorio');
+    else if (!/^\d+$/.test(doc)) marcarError('u-doc', 'El documento solo debe contener números');
+    else if (doc.length < 6 || doc.length > 10) marcarError('u-doc', 'El documento debe tener entre 6 y 10 dígitos');
+
+    if (!tel) marcarError('u-tel', 'El teléfono es obligatorio');
+    else if (!/^3\d{9}$/.test(tel)) marcarError('u-tel', 'El celular debe tener 10 dígitos y empezar por 3');
+
+    // Contraseña (usuario nuevo, o al editar si marcó "Cambiar contraseña")
+    const validarPw = (idPw, idPw2) => {
+        const pw = v(idPw), pw2 = v(idPw2);
+        if (!pw)                  marcarError(idPw,  'La contraseña es obligatoria');
+        else if (pw.length < 6)   marcarError(idPw,  'La contraseña debe tener mínimo 6 caracteres');
+        if (!pw2)                 marcarError(idPw2, 'Confirma la contraseña');
+        else if (pw && pw !== pw2) marcarError(idPw2, 'Las contraseñas no coinciden');
+    };
+    if (!editId) validarPw('u-pw', 'u-pw2');
+    else if (document.getElementById('cb-pw').checked) validarPw('u-pw-e', 'u-pw2-e');
+
+    // Si hubo errores: se detiene, se lleva al primer campo con error y se enfoca
+    const primero = document.querySelector('#sec-crear .f-error');
+    if (primero) {
+        primero.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => primero.focus({ preventScroll: true }), 250);
+        return;
+    }
+    const obj = {
+        id: editId || Date.now(), nom, ape, email: ema, user: usr, rol,
+        e:    document.getElementById('u-est').value,
+        tel,
+        doc:  document.getElementById('u-doc').value.trim(),
+        tdoc: document.getElementById('u-tdoc').value,
+        dir:  document.getElementById('u-dir').value.trim(),
+        notas:document.getElementById('u-notas').value.trim(),
+        foto: editId ? (uList.find(u => u.id === editId) || {}).foto || '' : '',
+        // Los permisos ya no se editan en el formulario: se conservan los existentes
+        perms: editId ? ((uList.find(u => u.id === editId) || {}).perms || []) : [],
+        // La contraseña solo viaja al servidor; se borra antes de guardar en localStorage
+        pw: editId
+            ? (document.getElementById('cb-pw').checked ? document.getElementById('u-pw-e').value : '')
+            : document.getElementById('u-pw').value,
+        pw2: editId
+            ? (document.getElementById('cb-pw').checked ? document.getElementById('u-pw2-e').value : '')
+            : document.getElementById('u-pw2').value,
+        acc:  editId ? (uList.find(u => u.id === editId) || {}).acc || '—' : '—',
+        cr:   editId ? (uList.find(u => u.id === editId) || {}).cr  || new Date().toISOString() : new Date().toISOString()
+    };
+    const url = editId ? `/usuarios/editar/${editId}/` : `/usuarios/crear/`;
+    fetch(url, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' },
+        body: JSON.stringify(obj),
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.ok) {
+            delete obj.pw; delete obj.pw2;
+            if (!editId && data.id) obj.id = data.id;
+            if (editId) { uList = uList.map(u => u.id === editId ? obj : u); toast('Usuario actualizado', 'ok'); }
+            else        { uList.push(obj); toast('Usuario creado', 'ok'); }
+            save(); limpiar(); nav('lista');
+        } else {
+            // Errores del servidor: los que traen campo van debajo de ese campo
+            const ids = { nom:'u-nom', ape:'u-ape', user:'u-user', email:'u-email', rol:'u-rol',
+                          tdoc:'u-tdoc', doc:'u-doc', tel:'u-tel',
+                          pw: editId ? 'u-pw-e' : 'u-pw', pw2: editId ? 'u-pw2-e' : 'u-pw2' };
+            const sueltos = [];
+            (data.detalle || []).forEach(d => {
+                if (d.campo && ids[d.campo] && document.getElementById(ids[d.campo])) marcarError(ids[d.campo], d.mensaje);
+                else sueltos.push(d.mensaje);
+            });
+            const primero = document.querySelector('#sec-crear .f-error');
+            if (primero) {
+                primero.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                setTimeout(() => primero.focus({ preventScroll: true }), 250);
+            }
+            if (sueltos.length || !primero) toast(sueltos.join(' ') || data.error || 'Error al guardar', 'err');
+        }
+    })
+    .catch(() => toast('Error de conexión', 'err'));
+};
+
+window.limpiar = function() {
+    editId = null;
+    limpiarErrores();
+    ['u-nom','u-ape','u-email','u-tel','u-doc','u-user','u-dir','u-notas','u-pw','u-pw2']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.getElementById('u-tdoc').value = '';
+    document.getElementById('u-rol').value  = '';
+    document.getElementById('u-est').value  = 'activo';
+    document.getElementById('cr-titulo').textContent = 'Nuevo usuario';
+    document.getElementById('cr-sub').textContent    = 'Completa los datos del nuevo integrante';
+    document.getElementById('btn-grd').innerHTML     = '<i class="bi bi-person-check"></i> Crear usuario';
+    document.getElementById('pw-nuevo').style.display = '';
+    document.getElementById('pw-edit').style.display  = 'none';
+};
+
+window.pedirDel = function(id) {
+    if (!ES_ADMIN) { toast('No tienes permisos para eliminar usuarios', 'err'); return; }
+    const u = uList.find(x => x.id === id); if (!u) return;
+    confirm2(
+        'Eliminar usuario',
+        `¿Eliminar a ${u.nom} ${u.ape} (@${u.user})? Esta acción no se puede deshacer.`,
+        () => {
+            const fila = document.getElementById('fila-' + id);
+            if (fila) { fila.style.transition = 'opacity .3s, transform .3s'; fila.style.opacity = '0'; fila.style.transform = 'translateX(20px)'; }
+            fetch(`/usuarios/eliminar/${id}/`, {
+                method: 'POST',
+                headers: { 'X-CSRFToken': getCookie('csrftoken'), 'Content-Type': 'application/json' },
+            })
+            .then(res => res.json().then(data => ({ ok: res.ok && data.ok, data })))
+            .then(({ ok, data }) => {
+                if (ok) {
+                    // renderTabla(true): se queda en la misma página después de borrar
+                    setTimeout(() => { uList = uList.filter(x => x.id !== id); save(); renderTabla(true); toast('Usuario eliminado correctamente', 'err'); }, 300);
+                } else {
+                    if (fila) { fila.style.opacity = '1'; fila.style.transform = 'none'; }
+                    toast(data.error || 'Error al eliminar el usuario', 'err');
+                }
+            })
+            .catch(() => { if (fila) { fila.style.opacity = '1'; fila.style.transform = 'none'; } toast('Error de conexión', 'err'); });
+        }
+    );
+};
+
+window.tPw = function(id, btn) {
+    const el = document.getElementById(id);
+    const h  = el.type === 'password';
+    el.type  = h ? 'text' : 'password';
+    btn.textContent = h ? 'Ocultar' : 'Ver';
+};
+
+window.tPwEdit = function() {
+    document.getElementById('pw-edit-campos').style.display =
+        document.getElementById('cb-pw').checked ? '' : 'none';
+};
+
+function initDemo() {
+    if (uList.length) return;
+    uList = [
+        {id:1,nom:'Admin',ape:'Sistema',email:'admin@porras.com',user:'admin',rol:'Administrador',e:'activo',tel:'3001111111',doc:'1000001',tdoc:'Cédula de Ciudadanía',dir:'Calle 1 #1-1',notas:'Cuenta principal.',foto:'',perms:PERMS,acc:'Hoy 09:15',cr:new Date().toISOString()},
+        {id:3,nom:'Carlos',ape:'Mendoza',email:'carlos@porras.com',user:'cmendoza',rol:'Mesero',e:'activo',tel:'3204567890',doc:'3000003',tdoc:'Cédula de Ciudadanía',dir:'Av. 68 #23-4',notas:'Turno diurno.',foto:'',perms:['Ver reservas','Crear reservas'],acc:'Ayer 20:10',cr:new Date().toISOString()},
+        {id:4,nom:'Sofía',ape:'Torres',email:'sofia@porras.com',user:'storres',rol:'Cajero',e:'activo',tel:'3156789012',doc:'4000004',tdoc:'Cédula de Ciudadanía',dir:'Calle 93 #15-20',notas:'',foto:'',perms:['Gestionar pagos','Ver reportes'],acc:'Ayer 21:00',cr:new Date().toISOString()},
+        {id:5,nom:'Miguel',ape:'Vargas',email:'miguel@porras.com',user:'mvargas',rol:'Cocina',e:'inactivo',tel:'3009876543',doc:'5000005',tdoc:'Cédula de Ciudadanía',dir:'Transversal 20 #8-3',notas:'En vacaciones.',foto:'',perms:[],acc:'15/03/2026',cr:new Date().toISOString()},
+    ];
+    save();
+}
+
+initDemo(); stats(); renderTabla();
+
+const params = new URLSearchParams(window.location.search);
+if (params.get('seccion') === 'crear') nav('crear');
+
+})();
+</script>
+
+{% endblock %}

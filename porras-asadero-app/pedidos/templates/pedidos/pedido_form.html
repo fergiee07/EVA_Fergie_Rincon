@@ -1,0 +1,225 @@
+{% extends "base 2.html" %}
+{% block title %}Pedidos{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+
+{% if pedido_items_json %}
+<script>
+  window._pedidoItemsIniciales = {{ pedido_items_json|safe }};
+</script>
+{% endif %}
+
+<div class="pm-wrapper">
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <!-- Formulario -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>{% if pedido %}Editar Pedido #{{ pedido.posicion_secuencial|stringformat:"02d" }}{% else %}Crear Pedido{% endif %}</h3>
+      <a href="{% if pedido %}{% url 'pedidos:pedido_lista' %}{% else %}{% url 'pedidos:dashboard' %}{% endif %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="{% if pedido %}Volver a la lista de pedidos{% else %}Volver al tablero{% endif %}">← Volver</a>
+    </div>
+    <div class="pm-card-body">
+      {# novalidate: evita las burbujas del navegador para que los avisos salgan en la ventanita #}
+      <form method="post" action="" class="pm-form pm-form-full" id="form-pedido" novalidate>
+        {% csrf_token %}
+        <div id="items-hidden-container"></div>
+
+        <div class="pm-form-grid pm-form-grid-mb">
+          <div class="full">
+            <label>Cliente</label>
+            {{ form.cliente }}
+          </div>
+
+          {# ── MESERO: lista desplegable con los usuarios de rol MESERO ── #}
+          <div class="full">
+            <label for="id_mesero">Mesero</label>
+            <select name="mesero" id="id_mesero" class="pm-select-producto" data-tooltip="Elige el mesero que tomó el pedido">
+              <option value="">— Selecciona un mesero —</option>
+              {% for m in meseros %}
+                <option value="{{ m.pk }}" {% if mesero_sel == m.pk|stringformat:"s" %}selected{% endif %}>
+                  {% firstof m.get_full_name m.username %}
+                </option>
+              {% empty %}
+                <option value="" disabled>No hay meseros registrados</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div>
+            <label>Mesa</label>
+            {{ form.mesa }}
+          </div>
+          <div>
+            <label>Tipo de Pedido</label>
+            {{ form.tipo_pedido }}
+          </div>
+          <div>
+            {% if pedido %}
+              <label>Estado</label>
+              {{ form.estado }}
+            {% else %}
+              <label>Estado</label>
+              <div class="pm-estado-display" data-tooltip="Los pedidos nuevos siempre inician en este estado">
+                En Preparación
+              </div>
+              {{ form.estado }}
+            {% endif %}
+          </div>
+          <div class="full">
+            <label>Descripción / Nota adicional</label>
+            {{ form.descripcion }}
+          </div>
+          <div class="full">
+            <label>Agregar producto al pedido</label>
+            <div class="pm-add-product-row">
+              <select id="menu-select" class="pm-select-producto" data-tooltip="Elige un producto del menú para agregarlo">
+                <option value="">— Selecciona un producto —</option>
+                {% regroup productos_disponibles by categoria.nombre as categorias_menu %}
+                {% for grupo in categorias_menu %}
+                  <optgroup label="{{ grupo.grouper }}">
+                    {% for prod in grupo.list %}
+                      <option value="{{ prod.id }}"
+                              data-nombre="{{ prod.nombre }}"
+                              data-precio="{{ prod.precio|floatformat:0 }}">
+                        {{ prod.nombre }} — ${{ prod.precio|floatformat:0 }}
+                      </option>
+                    {% endfor %}
+                  </optgroup>
+                {% empty %}
+                  <option disabled>No hay productos disponibles.</option>
+                {% endfor %}
+              </select>
+              <button type="button" class="pm-btn pm-btn-accent" data-tooltip="Agregar el producto seleccionado al pedido" onclick="agregarProducto()">+ Agregar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pm-platos-section">
+          <label class="pm-section-label">
+            Productos del pedido
+          </label>
+          <div id="platos-vacio" class="pm-platos-vacio">
+            Aún no has agregado productos.
+          </div>
+          <table id="tabla-platos" class="pm-table pm-platos-table pm-hidden">
+            <thead>
+              <tr>
+                <th>Producto</th>
+                <th class="pm-th-qty">Cantidad</th>
+                <th class="pm-th-price">Precio unit.</th>
+                <th class="pm-th-price">Subtotal</th>
+                <th class="pm-th-action-col"></th>
+              </tr>
+            </thead>
+            <tbody id="tbody-platos"></tbody>
+            <tfoot>
+              <tr class="pm-tfoot-total">
+                <td colspan="3" class="pm-td-right pm-td-plato-total-label">TOTAL</td>
+                <td class="pm-td-right pm-td-plato-total-value" id="total-display">$0</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="pm-form-actions">
+          <button type="submit" class="pm-btn pm-btn-accent" data-tooltip="Guardar este pedido" onclick="return prepararPedido()">
+            {% if pedido %}Guardar Cambios{% else %}Crear Pedido{% endif %}
+          </button>
+          <a href="{% url 'pedidos:pedido_lista' %}" class="pm-btn pm-btn-light" data-tooltip="Descartar los cambios y volver">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+let platos = [];
+
+window.addEventListener('load', function() {
+  if (window._pedidoItemsIniciales && window._pedidoItemsIniciales.length > 0) {
+    platos = window._pedidoItemsIniciales.map(function(it) {
+      return { id: it.id, nombre: it.nombre, precio: it.precio, cantidad: it.cantidad };
+    });
+    renderPlatos();
+  }
+});
+
+function agregarProducto() {
+  var select = document.getElementById('menu-select');
+  if (!select || !select.value) return;
+  var opt    = select.options[select.selectedIndex];
+  var id     = select.value;
+  var nombre = opt.dataset.nombre;
+  var precio = parseInt(opt.dataset.precio);
+  var existe = platos.find(function(p) { return p.id === id; });
+  if (existe) { existe.cantidad++; }
+  else { platos.push({ id: id, nombre: nombre, precio: precio, cantidad: 1 }); }
+  select.value = '';
+  renderPlatos();
+}
+
+function cambiarCantidad(idx, delta) {
+  platos[idx].cantidad += delta;
+  if (platos[idx].cantidad <= 0) platos.splice(idx, 1);
+  renderPlatos();
+}
+
+function eliminarPlato(idx) {
+  platos.splice(idx, 1);
+  renderPlatos();
+}
+
+function renderPlatos() {
+  var tbody   = document.getElementById('tbody-platos');
+  var tabla   = document.getElementById('tabla-platos');
+  var vacio   = document.getElementById('platos-vacio');
+  var display = document.getElementById('total-display');
+  if (!tbody) return;
+  if (platos.length === 0) {
+    tabla.style.display = 'none'; vacio.style.display = 'block';
+    if (display) display.innerText = '$0'; return;
+  }
+  tabla.style.display = 'table';
+  vacio.style.display = 'none';
+  tbody.innerHTML = '';
+  var total = 0;
+  platos.forEach(function(p, i) {
+    var sub = p.precio * p.cantidad; total += sub;
+    tbody.innerHTML += '<tr>' +
+      '<td><strong>' + p.nombre + '</strong></td>' +
+      '<td class="pm-td-center"><div class="pm-qty-controls">' +
+        '<button type="button" class="qty-btn" onclick="cambiarCantidad(' + i + ',-1)">-</button>' +
+        '<span class="pm-qty-span">' + p.cantidad + '</span>' +
+        '<button type="button" class="qty-btn" onclick="cambiarCantidad(' + i + ',1)">+</button>' +
+      '</div></td>' +
+      '<td class="pm-td-right">$' + p.precio.toLocaleString('es-CO') + '</td>' +
+      '<td class="pm-td-right"><strong>$' + sub.toLocaleString('es-CO') + '</strong></td>' +
+      '<td><button type="button" class="pm-btn pm-btn-danger pm-btn-sm" ' +
+              'onclick="eliminarPlato(' + i + ')">×</button></td>' +
+    '</tr>';
+  });
+  if (display) display.innerText = '$' + total.toLocaleString('es-CO');
+}
+
+function prepararPedido() {
+  var container = document.getElementById('items-hidden-container');
+  container.innerHTML = '';
+  platos.forEach(function(p, i) {
+    container.innerHTML +=
+      '<input type="hidden" name="items[' + i + '][id]"       value="' + p.id + '">' +
+      '<input type="hidden" name="items[' + i + '][cantidad]" value="' + p.cantidad + '">';
+  });
+  return true;
+}
+</script>
+
+{% endblock %}

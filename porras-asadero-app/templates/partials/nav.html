@@ -1,0 +1,25 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+<nav class="navbar navbar-expand-md navbar-dark fixed-top nav-gradient" aria-label="Navegación principal">
+    <div class="container-fluid px-4 px-md-5">
+       <a class="navbar-brand" href="#inicio">
+    <img src="{% static 'img/logo.png' %}" alt="Porras Asadero" class="nav-logo-img"></a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Abrir menú de navegación">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse justify-content-end" id="navMain">
+            <ul class="navbar-nav gap-md-4 nav-links-custom">
+                <li class="nav-item"><a class="nav-link ff-oswald fw-light text-uppercase small text-crema nav-link-spaced" href="#menu" data-tooltip="Ver nuestro menú">Menú</a></li>
+                <li class="nav-item"><a class="nav-link ff-oswald fw-light text-uppercase small text-crema nav-link-spaced" href="#nosotros" data-tooltip="Conocer nuestra historia">Nosotros</a></li>
+                <li class="nav-item"><a class="nav-link ff-oswald fw-light text-uppercase small text-crema nav-link-spaced" href="#contacto" data-tooltip="Ver datos de contacto">Contáctanos</a></li>
+                {% if request.user.is_authenticated and request.user.rol == 'ADMIN' or request.user.is_superuser %}
+                <li class="nav-item">
+                    <a class="nav-link ff-oswald fw-light text-uppercase small text-dorado nav-link-spaced" href="{% url 'backup:backup' %}" data-tooltip="Copia de Seguridad y Restauración">
+                        <i class="bi bi-database me-1"></i> Respaldo
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav> 

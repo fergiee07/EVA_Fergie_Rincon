@@ -1,0 +1,316 @@
+{%load static%} 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asadero Porras</title>
+    <link rel="shortcut icon" href="{% static 'img/icon.png' %}" type="image/x-icon">
+    <link rel="icon" href="{% static 'img/icon.png' %}" type="image/png">
+    <link rel="stylesheet" href="{% static "css/styles.css"%}">   
+    <link href="{% static "css/base_css2.css"%}" rel="stylesheet">
+    <link href="{% static "css/base_bootstrap.css"%}" rel="stylesheet">
+    <link href="{% static "css/base_bootstrap_icons.css"%}" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/accesibilidad.css' %}">
+    <link rel="stylesheet" href="{% static 'css/botones.css' %}">
+
+</head>   
+<body class="body-no-overflow-x">
+
+<a href="#main-content" class="a11y-skip-link">Saltar al contenido principal</a>
+
+{% include "partials/nav.html" %}
+
+
+
+<main id="main-content">
+<section id="inicio" class="min-vh-100 d-flex align-items-center justify-content-center text-center position-relative overflow-hidden">
+    <div class="position-relative z-1 px-3">
+        <p class="ff-oswald fw-light text-uppercase text-naranja mb-3 fade-up-1 hero-subtitle">Tradición · Carbón · Sabor</p>
+        <h1 class="ff-playfair fw-bold text-crema lh-1 mb-0 fade-up-2 hero-title">
+            Porras
+            <span class="d-block text-dorado fst-italic">Asadero</span>
+        </h1>
+        <div class="hero-divider mx-auto my-4 fade-up-3"></div>
+        <p class="ff-crimson fst-italic fs-5 text-white-50 mb-5 fade-up-4">El sabor auténtico de las brasas, directo a tu mesa</p>
+         <a href="#menu" class="btn btn-lg bg-naranja text-dark ff-oswald fw-bold text-uppercase px-5 btn-parrilla fade-up-5" data-tooltip="Ver nuestro menú">Ver Menú</a>
+    </div>
+</section>
+
+{% block content %}
+
+{% endblock content %}
+</main>
+
+
+
+{% include "partials/footer.html" %}
+
+<!-- Botón para abrir Créditos y Referencias (alineado a la derecha) -->
+<div class="creditos-link-wrap">
+    <a href="#" data-bs-toggle="modal" data-bs-target="#modalCreditos" class="creditos-link text-decoration-none text-secondary small">
+        <i class="bi bi-info-circle me-1"></i>Créditos y Referencias
+    </a>
+</div>
+
+{% include "partials/accesibilidad.html" %}
+
+<!-- Modal de Créditos y Referencias -->
+<div class="modal fade" id="modalCreditos" tabindex="-1" aria-labelledby="modalCreditosLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content creditos-modal">
+      <div class="modal-header creditos-header">
+        <h5 class="modal-title creditos-title" id="modalCreditosLabel">
+          <i class="bi bi-images text-naranja me-2"></i>Créditos y Referencias
+        </h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+      </div>
+
+      <div class="modal-body creditos-body">
+        <p class="creditos-intro">
+          En cumplimiento con las normas de propiedad intelectual, se listan los recursos utilizados en esta aplicación.
+        </p>
+
+        <div class="creditos-item">
+          <h6 class="creditos-item-title"><i class="bi bi-fonts me-2"></i>Tipografías</h6>
+          <p class="creditos-item-text">
+            <strong>Crimson Text</strong>, <strong>Oswald</strong> y <strong>Playfair Display</strong>,
+            provistas por <a href="https://fonts.google.com" target="_blank" rel="noopener">Google Fonts</a>.
+          </p>
+        </div>
+
+        <div class="creditos-item">
+          <h6 class="creditos-item-title"><i class="bi bi-emoji-smile me-2"></i>Iconografía y frameworks</h6>
+          <p class="creditos-item-text">
+            Iconos de <a href="https://icons.getbootstrap.com" target="_blank" rel="noopener">Bootstrap Icons</a>.
+            Interfaz con <a href="https://getbootstrap.com" target="_blank" rel="noopener">Bootstrap</a>
+            y <a href="https://www.djangoproject.com" target="_blank" rel="noopener">Django</a>.
+          </p>
+        </div>
+
+        <div class="creditos-item">
+          <h6 class="creditos-item-title"><i class="bi bi-image me-2"></i>Imágenes</h6>
+          <p class="creditos-item-text">
+            Icono, imágenes de la carta, restaurante y fondo generadas con inteligencia artificial
+            (Google Gemini, según indica el equipo). Logo: fuente propia.
+            Usadas con fines académicos y demostrativos.
+          </p>
+        </div>
+
+        <div class="creditos-item">
+          <h6 class="creditos-item-title"><i class="bi bi-geo-alt me-2"></i>Servicios externos</h6>
+          <p class="creditos-item-text">
+            Mapa de <a href="https://www.google.com/maps" target="_blank" rel="noopener">Google Maps</a>
+            y pedidos por <a href="https://faq.whatsapp.com/5913398998672934" target="_blank" rel="noopener">WhatsApp</a>.
+          </p>
+        </div>
+      </div>
+
+      <div class="modal-footer creditos-footer">
+        <button type="button" class="btn bg-naranja text-dark ff-oswald fw-bold text-uppercase px-4 btn-parrilla" data-bs-dismiss="modal">Entendido</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if messages %}
+<div id="avisos-django" hidden>
+    {% for message in messages %}<span data-nivel="{{ message.tags }}">{{ message }}</span>{% endfor %}
+</div>
+{% endif %}
+
+<script src="{% static 'js/base_bootstrap_bundle.js' %}" defer></script>
+<script src="{% static "js/contacto.js" %}" defer></script>
+<script src="{% static "js/accesibilidad.js" %}" defer></script>
+
+<!-- ============================================
+     Avisos (ventana de mensajes) — mismo sistema del panel
+     admin (ver base 2.html).
+
+     - mostrarAviso(mensaje, titulo, tipo) abre la ventana.
+     - Reemplaza window.alert para que todos los alert()
+       del proyecto salgan con este mismo diseño.
+     - Muestra los mensajes de Django (messages) con el
+       mismo diseño.
+     ============================================ -->
+<script>
+(function () {
+    var cola = [];
+    var abierto = null;
+    var focoPrevio = null;
+
+    function cerrar() {
+        if (!abierto) return;
+        var ov = abierto;
+        abierto = null;
+        ov.classList.remove('show');
+        setTimeout(function () {
+            ov.remove();
+            if (focoPrevio && focoPrevio.focus) {
+                try { focoPrevio.focus(); } catch (e) {}
+            }
+            siguiente();
+        }, 180);
+    }
+
+    function siguiente() {
+        if (abierto || !cola.length) return;
+        var a = cola.shift();
+        crear(a.mensaje, a.titulo, a.tipo);
+    }
+
+    function crear(mensaje, titulo, tipo) {
+        focoPrevio = document.activeElement;
+
+        var ov = document.createElement('div');
+        ov.className = 'aviso-overlay';
+
+        var caja = document.createElement('div');
+        caja.className = 'aviso-caja' + (tipo === 'success' ? ' aviso-exito' : '');
+        caja.setAttribute('role', 'alertdialog');
+        caja.setAttribute('aria-modal', 'true');
+        caja.setAttribute('aria-labelledby', 'aviso-titulo-id');
+        caja.setAttribute('aria-describedby', 'aviso-texto-id');
+
+        var h = document.createElement('h2');
+        h.className = 'aviso-titulo';
+        h.id = 'aviso-titulo-id';
+        h.textContent = titulo;
+
+        var p = document.createElement('p');
+        p.className = 'aviso-texto';
+        p.id = 'aviso-texto-id';
+        p.textContent = mensaje;
+
+        var acciones = document.createElement('div');
+        acciones.className = 'aviso-acciones';
+
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aviso-boton';
+        btn.textContent = 'Aceptar';
+        btn.addEventListener('click', cerrar);
+
+        acciones.appendChild(btn);
+        caja.appendChild(h);
+        caja.appendChild(p);
+        caja.appendChild(acciones);
+        ov.appendChild(caja);
+        document.body.appendChild(ov);
+
+        abierto = ov;
+        requestAnimationFrame(function () { ov.classList.add('show'); });
+        btn.focus();
+    }
+
+    function mostrar(mensaje, titulo, tipo) {
+        cola.push({
+            mensaje: String(mensaje),
+            titulo: titulo || 'Atención',
+            tipo: tipo || 'error'
+        });
+        siguiente();
+    }
+
+    document.addEventListener('keydown', function (e) {
+        if (!abierto) return;
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            cerrar();
+        } else if (e.key === 'Tab') {
+            e.preventDefault();
+            var b = abierto.querySelector('.aviso-boton');
+            if (b) b.focus();
+        }
+    });
+
+    window.mostrarAviso = mostrar;
+    window.alert = function (mensaje) { mostrar(mensaje); };
+
+    // Mensajes de Django
+    var cont = document.getElementById('avisos-django');
+    if (cont) {
+        cont.querySelectorAll('span').forEach(function (s) {
+            var tags = s.getAttribute('data-nivel') || '';
+            var tipo = 'error';
+            var titulo = 'Atención';
+            if (tags.indexOf('success') > -1) {
+                tipo = 'success';
+                titulo = 'Listo';
+            } else if (tags.indexOf('info') > -1) {
+                tipo = 'info';
+                titulo = 'Información';
+            }
+            mostrar(s.textContent.trim(), titulo, tipo);
+        });
+    }
+})();
+</script>
+
+<!-- ============================================
+     Tooltips (data-tooltip) — mismo sistema del panel
+     admin (ver base 2.html), para que el botón de
+     accesibilidad también muestre su mensaje aquí en
+     el sitio público.
+     ============================================ -->
+<script>
+(function () {
+    let bubble = null;
+
+    function hideTooltip() {
+        if (bubble) {
+            bubble.remove();
+            bubble = null;
+        }
+    }
+
+    function showTooltip(el) {
+        hideTooltip();
+
+        const text = el.getAttribute('data-tooltip');
+        if (!text) return;
+
+        bubble = document.createElement('div');
+        bubble.className = 'js-tooltip-bubble';
+        bubble.textContent = text;
+        document.body.appendChild(bubble);
+
+        const rect = el.getBoundingClientRect();
+        const bubbleRect = bubble.getBoundingClientRect();
+
+        let left = rect.left + rect.width / 2 - bubbleRect.width / 2;
+        left = Math.max(8, Math.min(left, window.innerWidth - bubbleRect.width - 8));
+
+        const espacioArriba = rect.top - bubbleRect.height - 10;
+        let top;
+        let abajo = false;
+        if (espacioArriba < 8) {
+            top = rect.bottom + 10;
+            abajo = true;
+        } else {
+            top = espacioArriba;
+        }
+
+        bubble.classList.toggle('abajo', abajo);
+        bubble.style.left = left + 'px';
+        bubble.style.top = top + 'px';
+
+        requestAnimationFrame(() => bubble.classList.add('show'));
+    }
+
+    function attach(el) {
+        el.addEventListener('mouseenter', function () { showTooltip(el); });
+        el.addEventListener('mouseleave', hideTooltip);
+        el.addEventListener('focus', function () { showTooltip(el); });
+        el.addEventListener('blur', hideTooltip);
+    }
+
+    document.querySelectorAll('[data-tooltip]').forEach(attach);
+
+    window.addEventListener('scroll', hideTooltip, true);
+    window.addEventListener('pageshow', hideTooltip);
+    document.addEventListener('visibilitychange', hideTooltip);
+})();
+</script>
+</body>
+</html>

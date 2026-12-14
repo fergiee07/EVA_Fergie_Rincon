@@ -1,0 +1,195 @@
+{% extends 'base 2.html' %}
+{% block title %}Mi Perfil{% endblock title %}
+{% load static %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">
+
+<div class="perfil-wrap">
+    <div class="perfil-card">
+
+        <!-- COVER -->
+        <div class="perfil-cover">
+
+            <!-- AVATAR con subida de foto directa -->
+            <form id="foto-form" method="POST" action="{% url 'actualizar_foto' usuario.id %}" enctype="multipart/form-data">
+                {% csrf_token %}
+                <input type="file" id="foto-input" name="foto" accept="image/*">
+                <div class="perfil-avatar" onclick="document.getElementById('foto-input').click()" data-tooltip="Cambiar tu foto">
+                    {% if usuario.foto %}
+                        <img id="avatar-img" src="{{ usuario.foto.url }}" alt="Foto de {{ usuario.first_name }}" loading="lazy">
+                    {% else %}
+                        <span id="avatar-iniciales">{{ usuario.first_name|first|upper }}{{ usuario.last_name|first|upper }}</span>
+                    {% endif %}
+                    <div class="avatar-overlay">Cambiar</div>
+                </div>
+            </form>
+
+        </div>
+
+        <div class="perfil-body">
+
+            <!-- HEADER -->
+            <div class="perfil-header">
+                <div class="perfil-nombre">{{ usuario.first_name }} {{ usuario.last_name }}</div>
+                <div class="perfil-rol-badge">
+                    <span class="perfil-rol-dot"></span>
+                    {{ usuario.rol|default:"Administrador" }}
+                </div>
+                <div class="perfil-meta">
+                    <span>✉ {{ usuario.email|default:"Sin correo" }}</span>
+                    <span>{{ usuario.tipo_documento|default:"CC" }}: {{ usuario.documento|default:"—" }}</span>
+                    <span>{{ usuario.telefono|default:"—" }}</span>
+                </div>
+            </div>
+
+            <!-- INFO + SEGURIDAD -->
+            <div class="perfil-content">
+
+                <div>
+                    <p class="section-label">Información personal</p>
+                    <div class="info-box">
+                        <div class="info-row">
+                            <span class="lbl">Nombre completo</span>
+                            <span class="val">{{ usuario.first_name }} {{ usuario.last_name }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Usuario</span>
+                            <span class="val">{{ usuario.username }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Correo electrónico</span>
+                            <span class="val highlight">{{ usuario.email|default:"—" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Teléfono</span>
+                            <span class="val">{{ usuario.telefono|default:"—" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Documento</span>
+                            <span class="val">{{ usuario.tipo_documento|default:"CC" }} {{ usuario.documento|default:"—" }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <p class="section-label">Seguridad</p>
+                    <div class="info-box">
+                        <div class="info-row">
+                            <span class="lbl">Estado de sesión</span>
+                            <span class="badge-ok">Activa</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Rol asignado</span>
+                            <span class="val">{{ usuario.rol|default:"ADMIN" }}</span>
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Superusuario</span>
+                            {% if usuario.is_superuser %}
+                                <span class="badge-ok">Sí</span>
+                            {% else %}
+                                <span class="badge-warn">No</span>
+                            {% endif %}
+                        </div>
+                        <div class="info-row">
+                            <span class="lbl">Cuenta activa</span>
+                            {% if usuario.is_active %}
+                                <span class="badge-ok">Activa</span>
+                            {% else %}
+                                <span class="badge-warn">Inactiva</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- PERMISOS -->
+            <div class="perms-section">
+                <p class="section-label">Permisos del sistema</p>
+                <div class="perms-box">
+                    <div class="perms-grid">
+                        {% if usuario.rol == 'ADMIN' %}
+                            <div class="perm-item"><div class="perm-check"></div> Gestionar personal</div>
+                            <div class="perm-item"><div class="perm-check"></div> Crear usuarios</div>
+                            <div class="perm-item"><div class="perm-check"></div> Panel de control</div>
+                            <div class="perm-item"><div class="perm-check"></div> Inactivar usuarios</div>
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reservas y mesas</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reportes</div>
+                            <div class="perm-item"><div class="perm-check"></div> Gestionar menú</div>
+                        {% elif usuario.rol == 'MESERO' %}
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Crear pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reservas y mesas</div>
+                        {% elif usuario.rol == 'COCINERA' %}
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Actualizar estado pedido</div>
+                        {% elif usuario.rol == 'CAJA' or usuario.rol == 'CAJERO' %}
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Gestionar pagos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reportes de caja</div>
+                        {% elif usuario.is_superuser %}
+                            <div class="perm-item"><div class="perm-check"></div> Gestionar personal</div>
+                            <div class="perm-item"><div class="perm-check"></div> Crear usuarios</div>
+                            <div class="perm-item"><div class="perm-check"></div> Panel de control</div>
+                            <div class="perm-item"><div class="perm-check"></div> Inactivar usuarios</div>
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reservas y mesas</div>
+                            <div class="perm-item"><div class="perm-check"></div> Reportes</div>
+                            <div class="perm-item"><div class="perm-check"></div> Gestionar menú</div>
+                        {% else %}
+                            <div class="perm-item"><div class="perm-check"></div> Ver pedidos</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- FOOTER -->
+            <div class="perfil-footer">
+                <a href="{% url 'inicio_usuarios' %}" class="btn-volver" data-tooltip="Volver al panel">← Volver</a>
+                <a href="{% url 'actualizar_usuarios' usuario.id %}" class="btn-editar" data-tooltip="Editar tus datos">✎ Editar mis datos</a>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    /**
+     * Gestiona la selección de una nueva foto de perfil.
+     *
+     * Cuando el usuario selecciona una imagen:
+     * 1. Genera una vista previa utilizando FileReader.
+     * 2. Reemplaza la imagen o las iniciales del avatar.
+     * 3. Envía automáticamente el formulario para actualizar la foto.
+     *
+     * @param {Event} event Evento generado al cambiar el input de tipo file.
+     */
+    document.getElementById('foto-input').addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            // Preview instantáneo
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const avatar = document.querySelector('.perfil-avatar');
+                // Reemplaza iniciales o imagen anterior
+                const iniciales = document.getElementById('avatar-iniciales');
+                const imgExistente = document.getElementById('avatar-img');
+                if (iniciales) iniciales.remove();
+                if (imgExistente) imgExistente.remove();
+
+                const img = document.createElement('img');
+                img.id = 'avatar-img';
+                img.src = e.target.result;
+                avatar.insertBefore(img, avatar.firstChild);
+            };
+            reader.readAsDataURL(this.files[0]);
+
+            // Envía el formulario automáticamente
+            document.getElementById('foto-form').submit();
+        }
+    });
+</script>
+
+{% endblock %}

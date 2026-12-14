@@ -1,0 +1,89 @@
+{% extends "base 2.html" %}
+{% block title %}Clientes{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+
+<div class="pm-wrapper">
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <!-- Formulario -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>{% if cliente_editando %}Editar Cliente: {{ cliente_editando.nombre_completo }}{% else %}Registrar Cliente{% endif %}</h3>
+      <a href="{% if cliente_editando %}{% url 'pedidos:cliente_lista' %}{% else %}{% url 'pedidos:dashboard' %}{% endif %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="{% if cliente_editando %}Volver a la lista de clientes{% else %}Volver al tablero{% endif %}">← Volver</a>
+    </div>
+    <div class="pm-card-body">
+      {# novalidate: evita las burbujas del navegador para que los avisos salgan en la ventanita #}
+      <form method="post" action="" class="pm-form" novalidate>
+        {% csrf_token %}
+        <div class="pm-form-grid">
+          <div class="full">
+            <label>Nombre Completo</label>
+            {{ form_cliente.nombre_completo }}
+          </div>
+          <div>
+            <label>Tipo de Documento</label>
+            {{ form_cliente.tipo_documento }}
+          </div>
+          <div>
+            <label>Número de Documento</label>
+            {{ form_cliente.documento }}
+          </div>
+          <div>
+            <label>Teléfono de Contacto</label>
+            {{ form_cliente.telefono }}
+          </div>
+          <div class="full"><label>Dirección física (domicilios)</label>{{ form_cliente.direccion }}</div>
+        </div>
+        <div class="pm-form-actions">
+          <button type="submit" class="pm-btn pm-btn-accent" data-tooltip="{% if cliente_editando %}Guardar los cambios{% else %}Guardar este cliente{% endif %}">
+            {% if cliente_editando %}Actualizar Cliente{% else %}Registrar Cliente{% endif %}
+          </button>
+          <a href="{% url 'pedidos:cliente_lista' %}" class="pm-btn pm-btn-light" data-tooltip="Descartar los cambios y volver">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * Número de documento: solo dígitos y máximo 10.
+ * - Bloquea las letras y los símbolos mientras se escribe.
+ * - Si se pega texto, se limpia y se recorta a 10 números.
+ */
+(function () {
+    var doc = document.querySelector('[name="documento"]');
+    if (!doc) return;
+
+    var MAX = 10;
+    doc.setAttribute('maxlength', MAX);
+    doc.setAttribute('inputmode', 'numeric');
+    doc.setAttribute('pattern', '[0-9]*');
+    doc.setAttribute('autocomplete', 'off');
+
+    function limpiar() {
+        var v = doc.value.replace(/\D/g, '').slice(0, MAX);
+        if (doc.value !== v) doc.value = v;
+    }
+
+    // Bloquea teclas que no sean números (deja pasar borrar, flechas, tab, Ctrl+C/V...)
+    doc.addEventListener('keydown', function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+    });
+    doc.addEventListener('input', limpiar);
+    doc.addEventListener('paste', function () { setTimeout(limpiar, 0); });
+    limpiar();
+})();
+</script>
+
+{% endblock %}

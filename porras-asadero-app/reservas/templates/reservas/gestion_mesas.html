@@ -1,0 +1,115 @@
+<div id="mc-crear-mesa" class="mc-section">
+  <div class="mc-sec-header mc-sec-header-row">
+      <div>
+    <h2>Gestión de mesas</h2>
+    <p>Agrega y administra las mesas del restaurante</p>
+  </div>
+      <a href="{% url 'reserva_inicio' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero de reservas">← Volver</a>
+    </div>
+
+  <div class="mc-mgr-grid">
+    <div>
+      <div class="mc-card">
+        <div class="mc-card-title">Agregar mesa</div>
+
+        <div class="mc-form-group mc-mb-12">
+          <label class="mc-label">Número de mesa <span class="req-star" style="color:#C0392B;">*</span></label>
+          <input type="number" class="mc-input" id="mc-m-numero" min="1" placeholder="Ej: 7">
+        </div>
+
+        <div class="mc-form-group mc-mb-12">
+          <label class="mc-label">Capacidad (personas) <span class="req-star" style="color:#C0392B;">*</span></label>
+          <input type="number" class="mc-input" id="mc-m-capacidad" min="1" max="30" placeholder="Ej: 4">
+        </div>
+
+        <div class="mc-form-group mc-mb-12">
+          <label class="mc-label">Ubicación</label>
+          <select class="mc-select" id="mc-m-ubicacion">
+            <option>Salón principal</option>
+            <option>Salón secundario</option>
+          </select>
+        </div>
+
+        <div class="mc-form-group mc-mb-12">
+          <label class="mc-label">Estado inicial</label>
+          <select class="mc-select" id="mc-m-estado">
+            <option value="LIBRE">Disponible</option>
+            <option value="RESERVADA">Reservada</option>
+            <option value="OCUPADA">Ocupada</option>
+          </select>
+        </div>
+
+        <div class="mc-btn-row mc-justify-stretch">
+          <button class="mc-btn mc-btn-primary mc-flex-1" onclick="mcCrearMesa()" data-tooltip="Guardar esta mesa nueva">
+            Agregar mesa
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mc-card mc-card-flush">
+      <div class="mc-card-subheader">
+        <div class="mc-card-title mc-card-title-reset">
+          Mesas registradas
+        </div>
+      </div>
+
+      <div class="mc-filter-bar mc-filter-bar-pad">
+        <input
+          type="text"
+          class="mc-input"
+          id="mc-buscar-mesa"
+          placeholder="Buscar por número..."
+          oninput="mcRenderTablaMesas()"
+          data-tooltip="Escribe para buscar"
+        >
+
+        <select
+          class="mc-select"
+          id="mc-filtro-ubicacion"
+          onchange="mcRenderTablaMesas()"
+          data-tooltip="Filtra por ubicación"
+        >
+          <option value="">Todas las ubicaciones</option>
+          <option>Salón principal</option>
+          <option>Salón secundario</option>
+        </select>
+
+        <select
+          class="mc-select"
+          id="mc-filtro-capacidad"
+          onchange="mcRenderTablaMesas()"
+          data-tooltip="Filtra por capacidad"
+        >
+          <option value="">Todas las capacidades</option>
+          <option value="2">2 personas</option>
+          <option value="4">4 personas</option>
+          <option value="6">6 personas</option>
+          <option value="8">8 personas</option>
+        </select>
+
+        <div class="mc-report-bar">
+          <button class="mc-btn-report mc-btn-report-pdf" onclick="mcExportarMesasPDF()" data-tooltip="Descargar en PDF"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+          <button class="mc-btn-report mc-btn-report-excel" onclick="mcExportarMesasExcel()" data-tooltip="Descargar en Excel"><i class="bi bi-file-earmark-excel"></i> Excel</button>
+          <button class="mc-btn-report" onclick="mcImprimirMesas()" data-tooltip="Imprimir esta lista"><i class="bi bi-printer"></i> Imprimir</button>
+        </div>
+      </div>
+
+      <div class="mc-table-wrap">
+        <table class="mc-table">
+          <thead>
+            <tr>
+              <th>Mesa</th>
+              <th>Capacidad</th>
+              <th>Ubicación</th>
+              <th>Estado</th>
+              <th></th>
+            </tr>
+          </thead>
+
+          <tbody id="mc-tbody-mesas"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>

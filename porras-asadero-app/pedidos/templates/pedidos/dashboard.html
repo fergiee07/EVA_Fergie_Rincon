@@ -1,0 +1,139 @@
+{% extends "base 2.html" %}
+{% block title %}Pedidos y Menú{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+
+
+<div class="pm-wrapper">
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {% if messages %}
+    {% for msg in messages %}
+    <div class="pm-alert pm-alert-{{ msg.tags }}">{{ msg }}</div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- Rejilla de Estadísticas -->
+  <div class="pm-stats">
+    <div class="pm-stat">
+      <div class="val">{{ total_pedidos|default:"0" }}</div>
+      <div class="lbl">Pedidos totales</div>
+    </div>
+    <div class="pm-stat pm-stat-warning">
+      <div class="val">{{ pedidos_pendientes|default:"0" }}</div>
+      <div class="lbl">Pedidos pendientes</div>
+    </div>
+    <div class="pm-stat pm-stat-info">
+      <div class="val">{{ total_ordenes|default:"0" }}</div>
+      <div class="lbl">Órdenes totales</div>
+    </div>
+    <div class="pm-stat pm-stat-danger">
+      <div class="val">{{ total_productos|default:"0" }}</div>
+      <div class="lbl">Productos totales</div>
+    </div>
+    <div class="pm-stat pm-stat-accent">
+      <div class="val">{{ total_categorias|default:"0" }}</div>
+      <div class="lbl">Categorías</div>
+    </div>
+    <div class="pm-stat pm-stat-success">
+      <div class="val">{{ total_clientes|default:"0" }}</div>
+      <div class="lbl">Clientes</div>
+    </div>
+  </div>
+
+  <!-- Tabla de Pedidos con paginación -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Últimos pedidos</h3>
+      <a href="{% url 'pedidos:pedido_crear' %}" class="pm-btn pm-btn-accent pm-btn-sm" data-tooltip="Hacer un pedido nuevo">Nuevo pedido</a>
+    </div>
+
+    <div class="pm-card-body">
+      <div class="pm-table-wrap">
+        <table class="pm-table">
+          <thead>
+            <tr><th>#</th><th>Mesa/Cliente</th><th>Estado</th><th>Total</th><th>Fecha</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            {% for p in ultimos_pedidos %}
+            <tr>
+              <td><strong>{{ p.posicion_secuencial|stringformat:"02d" }}</strong></td>
+              <td>{{ p.cliente }}</td>
+              <td><span class="pm-badge pm-badge-{{ p.estado }}">{{ p.get_estado_display }}</span></td>
+              <td>${{ p.total|floatformat:0 }}</td>
+              <td>{{ p.fecha_creacion|date:"d/m/Y H:i" }}</td>
+              <td>
+                <a href="{% url 'pedidos:pedido_editar' p.pk %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Editar este pedido">Editar</a>
+                <button class="pm-btn pm-btn-danger pm-btn-sm" data-tooltip="Borrar este pedido"
+                        onclick="confirmDelete('pedido',{{ p.pk }},'{{ p.cliente }}')">Eliminar</button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="pm-table-empty">No hay pedidos aún.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Paginación (pegada al borde inferior del card) -->
+    <div class="pm-paginacion">
+      <div class="pm-pag-info">
+        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        de {{ page_obj.paginator.count }} pedidos
+      </div>
+      <div class="pm-pag-links">
+        {% if page_obj.has_previous %}
+          <a href="?page={{ page_obj.previous_page_number }}" class="pm-btn pm-btn-light pm-btn-sm">« Anterior</a>
+        {% endif %}
+
+        {% for p in paginas %}
+          {% if p.puntos %}
+            <span class="pm-pag-puntos">…</span>
+          {% elif p.num == page_obj.number %}
+            <span class="pm-btn pm-btn-primary pm-btn-sm pm-pag-actual">{{ p.num }}</span>
+          {% else %}
+            <a href="?page={{ p.num }}" class="pm-btn pm-btn-light pm-btn-sm">{{ p.num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="pm-btn pm-btn-light pm-btn-sm">Siguiente »</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Confirmación Unificado -->
+<div id="modal-delete" class="pm-modal-overlay">
+  <div class="pm-modal-box">
+    <h4>Confirmar eliminación</h4>
+    <p id="modal-msg">¿Estás seguro de que deseas eliminar este registro?</p>
+    <div class="pm-modal-actions">
+      <form id="modal-form" method="post">
+        {% csrf_token %}
+        <button type="submit" class="pm-btn pm-btn-danger">Sí, eliminar</button>
+      </form>
+      <button class="pm-btn pm-btn-light" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function confirmDelete(tipo, id, nombre) {
+  var modal = document.getElementById('modal-delete');
+  document.getElementById('modal-msg').innerText = '¿Estás seguro de eliminar el ' + tipo + ' "' + nombre + '"?';
+  document.getElementById('modal-form').action = '/pedidos/' + tipo + 's/' + id + '/eliminar/';
+  modal.classList.add('open');
+}
+function closeModal() { document.getElementById('modal-delete').classList.remove('open'); }
+</script>
+
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends "base 2.html" %}
+{% block title %}Reservas{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="{% static 'css/reservas.css' %}?v=5">
+
+
+<!-- ROL del usuario para el JS -->
+<script>
+  window.MC_ROL = "{{ request.user.rol }}";
+  window.MC_PUEDE_EDITAR = {{ puede_editar|yesno:"true,false" }};
+</script>
+
+<!-- ===== BANNER ===== -->
+<div class="mc-wrapper">
+<div class="mc-banner-wrap">
+  <div class="mc-banner-box">
+    <div>
+      <h1 class="mc-banner-title">Reservas y Mesas</h1>
+      <p class="mc-banner-sub">Bienvenido, {{ nombre }}</p>
+    </div>
+  </div>
+</div>
+
+  <!-- ===== LISTA RESERVAS ===== -->
+  {% include "reservas/lista_reservas.html" %}
+
+  <!-- ===== CREAR / EDITAR RESERVA ===== -->
+   {% include "reservas/crear_reserva.html" %}
+
+  <!-- ===== DIAGRAMA DE MESAS ===== -->
+  {% include "reservas/diagrama_mesas.html" %}
+
+  <!-- ===== GESTIÓN DE MESAS ===== -->
+  {% include "reservas/gestion_mesas.html" %}
+
+</div><!-- /.mc-wrap -->
+</div><!-- /.mc-wrapper -->
+
+<!-- ===== MODAL DETALLE RESERVA ===== -->
+<div class="mc-modal-overlay" id="mc-modal-reserva">
+  <div class="mc-modal">
+    <div class="mc-modal-header">
+      <div class="mc-modal-title" id="mc-modal-r-title">Detalle de reserva</div>
+      <button class="mc-close-btn" onclick="mcCloseModal('mc-modal-reserva')" data-tooltip="Cerrar">×</button>
+    </div>
+    <div id="mc-modal-r-body"></div>
+  </div>
+</div>
+
+<!-- ===== MODAL DETALLE MESA ===== -->
+<div class="mc-modal-overlay" id="mc-modal-mesa">
+  <div class="mc-modal">
+    <div class="mc-modal-header">
+      <div class="mc-modal-title" id="mc-modal-m-title">Mesa</div>
+      <button class="mc-close-btn" onclick="mcCloseModal('mc-modal-mesa')" data-tooltip="Cerrar">×</button>
+    </div>
+    <div id="mc-modal-m-body"></div>
+  </div>
+</div>
+
+<!-- ===== CONFIRM DIALOG ===== -->
+<div class="mc-confirm-overlay" id="mc-confirm-overlay">
+  <div class="mc-confirm-box">
+    <h3 id="mc-confirm-title">¿Estás seguro?</h3>
+    <p id="mc-confirm-msg">Esta acción no se puede deshacer.</p>
+    <div class="mc-confirm-btns">
+      <button class="mc-btn mc-btn-secondary" onclick="mcCloseConfirm()" data-tooltip="Cerrar sin confirmar">Cancelar</button>
+      <button class="mc-btn mc-btn-danger" id="mc-confirm-ok" data-tooltip="Esta acción no se puede deshacer">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL DE AVISOS (reserva creada / actualizada / eliminada) ===== -->
+<div class="mc-confirm-overlay" id="mc-msg-overlay" onclick="if (event.target === this) mcCloseMsg()">
+  <div class="mc-confirm-box" role="alertdialog" aria-labelledby="mc-msg-title" aria-describedby="mc-msg-text">
+    <svg class="mc-msg-icono" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6l-8-3z"/>
+      <path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/>
+    </svg>
+    <h3 id="mc-msg-title">¡Listo!</h3>
+    <p id="mc-msg-text"></p>
+    <div class="mc-confirm-btns">
+      <button type="button" id="mc-msg-btn" class="mc-btn mc-btn-primary" onclick="mcCloseMsg()">Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<div class="mc-toast" id="mc-toast"></div>
+
+{% if messages %}
+<script>
+  window.MC_MENSAJES = [{% for m in messages %}{ texto: "{{ m|escapejs }}", tipo: "{{ m.tags }}" }{% if not forloop.last %},{% endif %}{% endfor %}];
+</script>
+{% endif %}
+
+<!-- Librerías reportes -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
+<script src="{% static 'js/reservas.js' %}?v=6" defer></script>
+
+<script src="{% static 'js/reservas_nav_tooltips.js' %}" defer></script>
+
+
+{% endblock %}

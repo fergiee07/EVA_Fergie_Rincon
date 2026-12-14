@@ -1,0 +1,30 @@
+<div class="pg-nav">
+
+  <div class="pg-nav-group">
+    <button class="pg-btn pg-btn-light" onclick="showTab('pendientes')" data-tooltip="Ver las órdenes que faltan por pagar">
+      Órdenes por pagar
+      {% if ordenes_sin_pago %}
+        <span class="pg-nav-badge">
+          {{ ordenes_sin_pago|length }}
+        </span>
+      {% endif %}
+    </button>
+  </div>
+
+  <div class="pg-nav-group">
+    <span class="pg-nav-label">Pagos</span>
+    <button class="pg-btn pg-btn-light" onclick="showTab('lista')" data-tooltip="Ver los pagos ya registrados">Registrados</button>
+  </div>
+
+  <div class="pg-nav-group">
+    <span class="pg-nav-label">Caja</span>
+    <button class="pg-btn pg-btn-light" onclick="showTab('consultar-caja')" data-tooltip="Consultar el estado de la caja">Consultar</button>
+    <button class="pg-btn pg-btn-accent" onclick="showTab('abrir-caja')" data-tooltip="Abrir una nueva caja">Abrir caja</button>
+  </div>
+
+  <div class="pg-nav-group">
+    <span class="pg-nav-label">Reportes</span>
+    <a href="{% url 'pago:ventas_mensuales' %}" class="pg-btn pg-btn-light" data-tooltip="Ver cuánto se vendió cada mes">Ventas por mes</a>
+  </div>
+
+</div>

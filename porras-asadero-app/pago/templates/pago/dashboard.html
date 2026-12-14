@@ -1,0 +1,54 @@
+{% extends "base 2.html" %}
+{% block title %}Pagos{% endblock title %}
+{% load static %}
+
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pago.css' %}">
+
+<div class="pg-wrapper">
+
+  <div class="pg-header">
+    <h1>Gestión de Pagos</h1>
+    <p>Bienvenido, {{ nombre }}</p>
+  </div>
+
+  {% if messages %}
+  {% for msg in messages %}
+    {% if 'modal-pago' not in msg.tags %}
+    <div class="pg-alert pg-alert-{{ msg.tags }}">{{ msg }}</div>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% include 'pago/ordenes_pendientes.html' %}
+{% include 'pago/pagos_registrados.html' %}
+{% include 'pago/cajas.html' %}
+{% include 'pago/modales.html' %}
+
+</div><!-- fin pg-wrapper -->
+<script>
+  window.pagoConfig = {
+    tabActivo: "{{ tab_activo|default:'' }}",
+    formErrors: {{ form.errors|yesno:"true,false" }},
+    aperturaErrors: {{ form_apertura.errors|yesno:"true,false" }},
+    dashboardUrl: "{% url 'pago:dashboard' %}"
+  };
+</script>
+<script src="{%static 'js/pago.js'%}" defer></script>
+
+{% if messages %}
+  {% for msg in messages %}
+    {% if 'modal-pago' in msg.tags %}
+    <script>
+      document.getElementById('modal-pago-exito-msg').textContent = "{{ msg|escapejs }}";
+      document.getElementById('modal-pago-exito').classList.add('open');
+      setTimeout(function () {
+        document.getElementById('modal-pago-exito').classList.remove('open');
+      }, 2200);
+    </script>
+    {% endif %}
+  {% endfor %}
+{% endif %}
+
+{% endblock %}

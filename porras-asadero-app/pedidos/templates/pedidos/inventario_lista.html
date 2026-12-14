@@ -1,0 +1,243 @@
+{% extends "base 2.html" %}
+{% block title %}Inventario de bebidas{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+<div class="pm-wrapper">
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <!-- Resumen -->
+  <div class="pm-stats">
+    <div class="pm-stat">
+      <div class="val">{{ resumen.total }}</div>
+      <div class="lbl">Bebidas</div>
+    </div>
+    <div class="pm-stat pm-stat-danger">
+      <div class="val">{{ resumen.agotadas }}</div>
+      <div class="lbl">Agotadas</div>
+    </div>
+    <div class="pm-stat pm-stat-warning">
+      <div class="val">{{ resumen.bajas }}</div>
+      <div class="lbl">Por agotarse</div>
+    </div>
+    <div class="pm-stat pm-stat-info">
+      <div class="val">{{ resumen.sin_configurar }}</div>
+      <div class="lbl">Sin configurar</div>
+    </div>
+  </div>
+
+  <!-- Contenedor del Listado -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Inventario de bebidas</h3>
+      <div class="pm-card-header-actions">
+        <a href="{% url 'pedidos:inventario_exportar_pdf' %}{% if querystring %}?{{ querystring }}{% endif %}" download class="pm-btn pm-btn-primary pm-btn-sm" data-tooltip="Descargar el inventario en PDF"><i class="bi bi-download"></i> PDF</a>
+        <a href="{% url 'pedidos:inventario_exportar_excel' %}{% if querystring %}?{{ querystring }}{% endif %}" download class="pm-btn pm-btn-accent pm-btn-sm" style="background:#FF8A3D !important; color:#fff !important;" data-tooltip="Descargar el inventario en Excel"><i class="bi bi-download"></i> Excel</a>
+        <button type="button" onclick="window.print()" class="pm-btn pm-btn-info pm-btn-sm" data-tooltip="Imprimir el reporte"><i class="bi bi-printer-fill"></i> Imprimir</button>
+        <a href="{% url 'pedidos:producto_lista' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver a la lista de productos">← Productos</a>
+        <a href="{% url 'pedidos:dashboard' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero">← Volver</a>
+      </div>
+    </div>
+    <div class="pm-card-body">
+
+      <!-- Encabezado del reporte (solo se ve al imprimir) -->
+      <div class="pm-print-header">
+        <div class="pm-print-logo">
+          <img src="{% static 'img/logo.png' %}" alt="Porras Asadero">
+        </div>
+        <div class="pm-print-titulo">
+          <h1>Reporte de Inventario de Bebidas</h1>
+          <p>Porras Asadero · Generado el {% now "d/m/Y H:i" %}</p>
+        </div>
+      </div>
+
+      <!-- Buscador -->
+      <form method="get" action="" class="pm-search-form">
+        <input class="pm-input" type="text" name="q_inv" value="{{ q_inv }}" placeholder="Buscar bebida…" data-tooltip="Escribe para buscar">
+        <select name="estado_inv" class="pm-select-filter" data-tooltip="Filtra por el estado del inventario">
+          <option value="" {% if estado_inv == '' %}selected{% endif %}>Todas</option>
+          <option value="agotadas" {% if estado_inv == 'agotadas' %}selected{% endif %}>Agotadas</option>
+          <option value="bajas" {% if estado_inv == 'bajas' %}selected{% endif %}>Por agotarse</option>
+          <option value="sin_configurar" {% if estado_inv == 'sin_configurar' %}selected{% endif %}>Sin configurar</option>
+        </select>
+        <button type="submit" class="pm-btn pm-btn-primary pm-btn-sm" data-tooltip="Buscar">Filtrar</button>
+        <a href="{% url 'pedidos:inventario_lista' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Quitar los filtros">Limpiar</a>
+      </form>
+
+      <div class="pm-table-wrap">
+        <table class="pm-table">
+          <thead>
+            <tr><th>#</th><th>Bebida</th><th>Precio</th><th>Stock actual</th><th>Mínimo</th><th>Estado</th><th>Acciones</th></tr>
+          </thead>
+          <tbody>
+            {% for b in bebidas %}
+            <tr>
+              <td><strong>{{ page_obj.start_index|add:forloop.counter0|stringformat:"02d" }}</strong></td>
+              <td><strong>{{ b.nombre }}</strong></td>
+              <td>${{ b.precio|floatformat:0 }}</td>
+              <td>
+                {% if b.stock_actual is None %}<span class="pm-muted">—</span>{% else %}<strong>{{ b.stock_actual }}</strong>{% endif %}
+              </td>
+              <td>
+                {% if b.stock_actual is None %}<span class="pm-muted">—</span>{% else %}{{ b.stock_minimo }}{% endif %}
+              </td>
+              <td>
+                {% if b.estado_stock == 'AGOTADO' %}
+                  <span class="pm-badge pm-badge-cancelado">Agotada</span>
+                {% elif b.estado_stock == 'BAJO' %}
+                  <span class="pm-badge pm-badge-procesando">Por agotarse</span>
+                {% elif b.estado_stock == 'OK' %}
+                  <span class="pm-badge pm-badge-listo">Disponible</span>
+                {% else %}
+                  <span class="pm-badge pm-badge-cerrada">Sin configurar</span>
+                {% endif %}
+              </td>
+              <td class="pm-td-actions">
+                <button class="pm-btn pm-btn-accent pm-btn-sm" data-tooltip="Registrar la entrada de bebidas del proveedor"
+                        onclick="abrirReabastecer({{ b.pk }}, '{{ b.nombre|escapejs }}', '{{ b.stock_actual|default_if_none:"" }}')">Reabastecer</button>
+                <button class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Corregir el stock y el mínimo después de contar"
+                        onclick="abrirAjustar({{ b.pk }}, '{{ b.nombre|escapejs }}', '{{ b.stock_actual|default_if_none:"" }}', '{{ b.stock_minimo }}')">Ajustar</button>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="pm-table-empty">
+              {% if resumen.total == 0 %}
+                No hay bebidas. Crea una categoría llamada "Bebidas" y agrega productos en ella.
+              {% else %}
+                No hay bebidas con ese filtro.
+              {% endif %}
+            </td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Paginación -->
+    {% if page_obj.paginator.count %}
+    <div class="pm-paginacion">
+      <div class="pm-pag-info">
+        Mostrando {{ page_obj.start_index }}–{{ page_obj.end_index }}
+        de {{ page_obj.paginator.count }} {% if page_obj.paginator.count == 1 %}bebida{% else %}bebidas{% endif %}
+      </div>
+      {% if page_obj.paginator.num_pages > 1 %}
+      <div class="pm-pag-links">
+        {% if page_obj.has_previous %}
+          <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}"
+             class="pm-btn pm-btn-light pm-btn-sm">« Anterior</a>
+        {% endif %}
+
+        {% for p in paginas %}
+          {% if p.puntos %}
+            <span class="pm-pag-puntos">…</span>
+          {% elif p.num == page_obj.number %}
+            <span class="pm-btn pm-btn-primary pm-btn-sm pm-pag-actual">{{ p.num }}</span>
+          {% else %}
+            <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ p.num }}"
+               class="pm-btn pm-btn-light pm-btn-sm">{{ p.num }}</a>
+          {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}"
+             class="pm-btn pm-btn-light pm-btn-sm">Siguiente »</a>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Ventana: Reabastecer -->
+<div id="modal-reabastecer" class="pm-modal-overlay">
+  <div class="pm-modal-box">
+    <h4>Reabastecer bebida</h4>
+    <p><strong id="reab-nombre"></strong><br>Stock actual: <span id="reab-actual"></span></p>
+    <form id="reab-form" method="post" class="pm-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label for="reab-cantidad">Unidades que llegaron</label>
+      <input type="number" id="reab-cantidad" name="cantidad" min="1" max="100000" step="1" placeholder="Ej: 24" required>
+      <div class="pm-form-actions">
+        <button type="submit" class="pm-btn pm-btn-accent">Agregar al inventario</button>
+        <button type="button" class="pm-btn pm-btn-light" onclick="cerrarModal('modal-reabastecer')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Ventana: Ajustar -->
+<div id="modal-ajustar" class="pm-modal-overlay">
+  <div class="pm-modal-box">
+    <h4>Ajustar inventario</h4>
+    <p><strong id="ajus-nombre"></strong><br>Usa esto después de contar, o para configurar el stock por primera vez.</p>
+    <form id="ajus-form" method="post" class="pm-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <div class="pm-form-grid">
+        <div>
+          <label for="ajus-stock">Stock actual</label>
+          <input type="number" id="ajus-stock" name="stock_actual" min="0" max="100000" step="1" placeholder="Unidades">
+        </div>
+        <div>
+          <label for="ajus-minimo">Stock mínimo</label>
+          <input type="number" id="ajus-minimo" name="stock_minimo" min="0" max="100000" step="1" required>
+        </div>
+      </div>
+      <p class="pm-muted" style="margin:.8rem 0 0;font-size:.8rem">El stock actual no puede ser menor que el mínimo. Si dejas el stock vacío, esta bebida no se controla y se vende sin límite.</p>
+      <div class="pm-form-actions">
+        <button type="submit" class="pm-btn pm-btn-primary">Guardar</button>
+        <button type="button" class="pm-btn pm-btn-light" onclick="cerrarModal('modal-ajustar')">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+var URL_REABASTECER = "{% url 'pedidos:inventario_reabastecer' 0 %}";
+var URL_AJUSTAR     = "{% url 'pedidos:inventario_ajustar' 0 %}";
+
+function abrirReabastecer(pk, nombre, stock) {
+  document.getElementById('reab-form').action = URL_REABASTECER.replace('/0/', '/' + pk + '/');
+  document.getElementById('reab-nombre').textContent = nombre;
+  document.getElementById('reab-actual').textContent = (stock === '') ? 'sin configurar' : stock;
+  document.getElementById('reab-cantidad').value = '';
+  document.getElementById('modal-reabastecer').classList.add('open');
+  document.getElementById('reab-cantidad').focus();
+}
+function abrirAjustar(pk, nombre, stock, minimo) {
+  document.getElementById('ajus-form').action = URL_AJUSTAR.replace('/0/', '/' + pk + '/');
+  document.getElementById('ajus-nombre').textContent = nombre;
+  document.getElementById('ajus-stock').value = stock;
+  document.getElementById('ajus-minimo').value = minimo;
+  validarStockMinimo();
+  document.getElementById('modal-ajustar').classList.add('open');
+  document.getElementById('ajus-stock').focus();
+}
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Validación: el stock actual no puede ser menor que el stock mínimo.
+// (Si el stock se deja vacío, la bebida no se controla y se permite.)
+function validarStockMinimo() {
+  var stock  = document.getElementById('ajus-stock');
+  var minimo = document.getElementById('ajus-minimo');
+  var s = stock.value, m = minimo.value;
+  if (s !== '' && m !== '' && parseInt(s, 10) < parseInt(m, 10)) {
+    stock.setCustomValidity('El stock actual no puede ser menor que el stock mínimo (' + m + ').');
+  } else {
+    stock.setCustomValidity('');
+  }
+}
+document.getElementById('ajus-stock').addEventListener('input', validarStockMinimo);
+document.getElementById('ajus-minimo').addEventListener('input', validarStockMinimo);
+</script>
+
+{% endblock %}

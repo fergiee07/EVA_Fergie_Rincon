@@ -1,0 +1,56 @@
+{% extends "base 2.html" %}
+{% block title %}Productos{% endblock title %}
+{% load static %}
+{% block content %}
+
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+<div class="pm-wrapper">
+  <!-- Cabecera -->
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  {# Los mensajes de Django (éxito y errores) salen en la ventanita de base 2.html #}
+
+  <!-- Formulario -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>{% if producto_editando %}Editar Producto: {{ producto_editando.nombre }}{% else %}Crear Producto{% endif %}</h3>
+      <a href="{% if producto_editando %}{% url 'pedidos:producto_lista' %}{% else %}{% url 'pedidos:dashboard' %}{% endif %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="{% if producto_editando %}Volver a la lista de productos{% else %}Volver al tablero{% endif %}">← Volver</a>
+    </div>
+    <div class="pm-card-body">
+      {# novalidate: evita las burbujas del navegador para que los avisos salgan en la ventanita #}
+      <form method="post" action="" class="pm-form" novalidate>
+        {% csrf_token %}
+        <div class="pm-form-grid">
+          <div class="full">
+            <label>Nombre del Producto</label>
+            {{ form_producto.nombre }}
+          </div>
+          <div>
+            <label>Categoría</label>
+            {{ form_producto.categoria }}
+          </div>
+          <div>
+            <label>Precio ($)</label>
+            {{ form_producto.precio }}
+          </div>
+          <div class="full"><label>Descripción</label>{{ form_producto.descripcion }}</div>
+          <div class="pm-check-row">
+            {{ form_producto.disponible }}
+            <label data-tooltip="Si lo desmarcas, el producto no aparecerá disponible para la venta">Disponible para venta</label>
+          </div>
+        </div>
+        <div class="pm-form-actions">
+          <button type="submit" class="pm-btn pm-btn-accent" data-tooltip="Guardar este producto">
+            {% if producto_editando %}Actualizar Producto{% else %}Crear Producto{% endif %}
+          </button>
+          <a href="{% url 'pedidos:producto_lista' %}" class="pm-btn pm-btn-light" data-tooltip="Descartar los cambios y volver">Cancelar</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

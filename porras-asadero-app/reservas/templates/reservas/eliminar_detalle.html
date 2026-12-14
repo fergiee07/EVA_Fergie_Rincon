@@ -1,0 +1,181 @@
+{% extends "base 2.html" %}
+{% block title %}Reservas{% endblock title %}
+{% load static %}
+{% block content %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="{% static 'css/reservas.css' %}">
+
+<div class="mc-wrapper">
+<div class="mc-banner-wrap">
+  <div class="mc-banner-box">
+    <div>
+      <h1 class="mc-banner-title">Eliminar Reserva</h1>
+      <p class="mc-banner-sub">Selecciona la reserva que deseas eliminar</p>
+    </div>
+  </div>
+</div>
+
+<div class="mc-wrap">
+  <div class="mc-volver-bar"><a href="{% url 'reserva_inicio' %}" class="pm-btn pm-btn-light pm-btn-sm" data-tooltip="Volver al tablero de reservas">← Volver</a></div>
+
+  {% if messages %}
+    {% for msg in messages %}
+    <div class="mc-confirm-overlay open" id="ed-msg-overlay-{{ forloop.counter }}"
+         onclick="if (event.target === this) this.classList.remove('open')">
+      <div class="mc-confirm-box" role="alertdialog">
+        <h3>{% if msg.tags == 'error' %}Atención{% else %}Reserva eliminada{% endif %}</h3>
+        <p>{{ msg }}</p>
+        <div class="mc-confirm-btns">
+          <button type="button" class="mc-btn mc-btn-primary"
+                  onclick="this.closest('.mc-confirm-overlay').classList.remove('open')">Aceptar</button>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  {% endif %}
+
+  <!-- ===== FILTROS (se resuelven en el servidor) ===== -->
+  <div class="mc-card">
+    <div class="mc-card-title">Filtrar reservas</div>
+
+    <form method="get" class="mc-filter-bar" id="ed-filtros">
+      <input type="text" class="mc-input" name="q" value="{{ filtros.q }}"
+             placeholder="Buscar por nombre o teléfono...">
+
+      <select class="mc-select" name="estado">
+        <option value="">Todos los estados</option>
+        {% for valor, etiqueta in estados %}
+          <option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ etiqueta }}</option>
+        {% endfor %}
+      </select>
+
+      <select class="mc-select" name="fecha" id="ed-filtro-fecha" onchange="edToggleFiltroFecha()">
+        <option value="">Todas las fechas</option>
+        <option value="hoy"     {% if filtros.fecha == 'hoy' %}selected{% endif %}>Hoy</option>
+        <option value="futuras" {% if filtros.fecha == 'futuras' %}selected{% endif %}>Próximas</option>
+        <option value="pasadas" {% if filtros.fecha == 'pasadas' %}selected{% endif %}>Pasadas</option>
+        <option value="dia"     {% if filtros.fecha == 'dia' %}selected{% endif %}>Día específico</option>
+        <option value="mes"     {% if filtros.fecha == 'mes' %}selected{% endif %}>Mes específico</option>
+        <option value="rango"   {% if filtros.fecha == 'rango' %}selected{% endif %}>Rango de fechas</option>
+      </select>
+
+      <input type="date" class="mc-input" name="dia" id="ed-filtro-dia"
+             value="{{ filtros.dia }}" style="display:none;max-width:170px">
+
+      <input type="month" class="mc-input" name="mes" id="ed-filtro-mes"
+             value="{{ filtros.mes }}" style="display:none;max-width:170px">
+
+      <span id="ed-filtro-rango" style="display:none;gap:6px;align-items:center">
+        <label class="mc-label" for="ed-desde" style="margin:0">Desde</label>
+        <input type="date" class="mc-input" name="desde" id="ed-desde"
+               value="{{ filtros.desde }}" style="max-width:160px">
+        <label class="mc-label" for="ed-hasta" style="margin:0">Hasta</label>
+        <input type="date" class="mc-input" name="hasta" id="ed-hasta"
+               value="{{ filtros.hasta }}" style="max-width:160px">
+      </span>
+
+      <button type="submit" class="mc-btn mc-btn-primary">Filtrar</button>
+      <a href="{% url 'eliminar_detalle' %}" class="mc-btn mc-btn-secondary">Limpiar</a>
+    </form>
+  </div>
+
+  <!-- Tabla de reservas -->
+  <div class="mc-card mc-hidden" id="ed-tabla">
+    <div class="mc-card-title">Reservas registradas</div>
+    <div class="mc-table-wrap">
+      <table class="mc-table">
+        <thead>
+          <tr>
+            <th>ID</th><th>Cliente</th><th>Mesa</th>
+            <th>Fecha</th><th>Hora</th><th>Personas</th><th>Estado</th>
+          </tr>
+        </thead>
+        <tbody id="ed-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Selector + botón eliminar -->
+  <div class="mc-card">
+      <div class="mc-card-title">Seleccionar reserva a eliminar</div>
+
+      <form method="post" id="ed-form-eliminar">
+        {% csrf_token %}
+        <label class="mc-label" for="ed-select">Reserva <span class="req-star" style="color:#C0392B;">*</span></label>
+        <select class="mc-select" name="detalle" id="ed-select" required>
+          <option value="">— Seleccionar —</option>
+          {% for r in detalles %}
+            <option value="{{ r.id }}"
+                    data-texto="Reserva de {{ r.nombre_usuario }} — {{ r.fecha_reserva|date:'Y-m-d' }} a las {{ r.hora_reserva|time:'H:i' }} (Mesa {{ r.numero_mesa_id }})">
+              #{{ r.id }} — {{ r.nombre_usuario }} · {{ r.fecha_reserva|date:"Y-m-d" }} {{ r.hora_reserva|time:"H:i" }}
+            </option>
+          {% endfor %}
+        </select>
+
+        <!-- Confirmación -->
+        <div id="ed-confirm-box" class="mc-confirm-inline" style="display:none">
+          <p class="mc-confirm-warn">⚠️ ¿Estás seguro de que deseas eliminar esta reserva?</p>
+          <p id="ed-confirm-texto" class="mc-confirm-detail"></p>
+          <div class="mc-btn-row">
+            <button type="button" class="mc-btn mc-btn-secondary" onclick="edCancelar()">Cancelar</button>
+            <button type="submit" class="mc-btn mc-btn-danger">Sí, eliminar</button>
+          </div>
+        </div>
+
+        <div class="mc-btn-row" id="ed-btn-row">
+          <button type="button" class="mc-btn mc-btn-primary" onclick="edPedirConfirmacion()">Eliminar reserva</button>
+        </div>
+      </form>
+    </div>
+
+  <div class="mc-toast" id="ed-toast"></div>
+</div>
+</div><!-- /.mc-wrapper -->
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  function toast(msg) {
+    const t = $('ed-toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.style.background = '#C0392B';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Muestra solo los campos del modo de fecha elegido.
+  window.edToggleFiltroFecha = function () {
+    const modo  = $('ed-filtro-fecha') ? $('ed-filtro-fecha').value : '';
+    const dia   = $('ed-filtro-dia');
+    const mes   = $('ed-filtro-mes');
+    const rango = $('ed-filtro-rango');
+    if (dia)   dia.style.display   = modo === 'dia'   ? 'block' : 'none';
+    if (mes)   mes.style.display   = modo === 'mes'   ? 'block' : 'none';
+    if (rango) rango.style.display = modo === 'rango' ? 'inline-flex' : 'none';
+  };
+
+  window.edPedirConfirmacion = function () {
+    const sel = $('ed-select');
+    if (!sel || !sel.value) { toast('Debes seleccionar una reserva'); return; }
+    const opcion = sel.options[sel.selectedIndex];
+    $('ed-confirm-texto').textContent = opcion.getAttribute('data-texto') || '';
+    $('ed-confirm-box').style.display = 'block';
+    $('ed-btn-row').style.display = 'none';
+  };
+
+  window.edCancelar = function () {
+    $('ed-confirm-box').style.display = 'none';
+    $('ed-btn-row').style.display = 'flex';
+  };
+
+  edToggleFiltroFecha();
+})();
+</script>
+
+<script src="{% static 'js/reservas_nav_tooltips.js' %}" defer></script>
+
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends "base 2.html" %}
+{% block title %}Órdenes{% endblock title %}
+{% block content %}
+
+{% load static %}
+<link rel="stylesheet" href="{% static 'css/pedidos.css' %}">
+
+<div class="pm-wrapper">
+
+  <div class="pm-header">
+    <h1>{{ titulo|default:"Pedidos" }}</h1>
+    <h2>Bienvenido, {{ nombre|default:user.get_full_name|default:user.username }}</h2>
+  </div>
+
+  <div class="pm-back-bar">
+    <a href="{% url 'pedidos:orden_lista' %}" class="pm-btn pm-btn-light" data-tooltip="Volver a la lista de órdenes">← Volver a Órdenes</a>
+  </div>
+
+  <!-- Info general -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Información de la Orden</h3>
+      <span class="pm-badge pm-badge-{{ orden.estado }}">{{ orden.get_estado_display }}</span>
+    </div>
+    <div class="pm-card-body">
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="lbl">Número de Orden</div>
+          <div class="val"><strong>#{{ orden.numero_orden }}</strong></div>
+        </div>
+        <div class="info-item">
+          <div class="lbl">Mesa / Cliente</div>
+          <div class="val">{{ orden.cliente }}</div>
+        </div>
+        <div class="info-item">
+          <div class="lbl">Fecha de Creación</div>
+          <div class="val">{{ orden.fecha_creacion|date:"d/m/Y H:i" }}</div>
+        </div>
+        <div class="info-item">
+          <div class="lbl">Estado del Pedido</div>
+          <div class="val">{{ orden.get_estado_display }}</div>
+        </div>
+        {% if orden.descripcion %}
+        <div class="info-item info-item-full">
+          <div class="lbl">Notas</div>
+          <div class="val">{{ orden.descripcion }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Productos del pedido -->
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Productos</h3>
+    </div>
+    <div class="pm-card-body pm-card-body-flush">
+      <div class="pm-overflow-x">
+        <table class="pm-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Producto</th>
+              <th>Categoría</th>
+              <th class="pm-td-center">Cantidad</th>
+              <th class="pm-td-right">Precio Unit.</th>
+              <th class="pm-td-right">Subtotal</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in orden.items.all %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td><strong>{{ item.producto.nombre }}</strong></td>
+              <td class="pm-muted">{{ item.producto.categoria.nombre }}</td>
+              <td class="pm-td-center">{{ item.cantidad }}</td>
+              <td class="pm-td-right">${{ item.precio_unitario|floatformat:0 }}</td>
+              <td class="pm-td-right"><strong>${{ item.subtotal|floatformat:0 }}</strong></td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="pm-table-empty">Sin productos registrados.</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="5" class="pm-td-total-label">Subtotal</td>
+              <td class="pm-td-total-value">${{ orden.subtotal|floatformat:0 }}</td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="5" class="pm-td-total-label">Impuesto</td>
+              <td class="pm-td-total-value">${{ orden.impuesto|floatformat:0 }}</td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="5" class="pm-td-grand-total">TOTAL</td>
+              <td class="pm-td-grand-total">${{ orden.total|floatformat:0 }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pagos asociados -->
+  {% if orden.pagos.exists %}
+  <div class="pm-card">
+    <div class="pm-card-header">
+      <h3>Pagos Registrados</h3>
+    </div>
+    <div class="pm-card-body pm-card-body-flush">
+      <div class="pm-overflow-x">
+        <table class="pm-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Método</th>
+              <th>Monto</th>
+              <th>Estado</th>
+              <th>Fecha</th>
+              <th>Referencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for pago in orden.pagos.all %}
+            <tr>
+              <td>{{ forloop.counter }}</td>
+              <td>{{ pago.get_metodo_pago_display }}</td>
+              <td><strong>${{ pago.monto|floatformat:0 }}</strong></td>
+              <td><span class="pm-badge pm-badge-{{ pago.estado }}">{{ pago.get_estado_display }}</span></td>
+              <td>{{ pago.fecha_pago|date:"d/m/Y H:i" }}</td>
+              <td class="pm-muted">{{ pago.referencia|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="pm-bottom-actions">
+    {% if request.user.rol == 'COCINERA' and not request.user.is_superuser %}
+      {% if orden.estado == 'PREPARACION' %}
+      <form method="post" action="{% url 'pedidos:pedido_marcar_listo' orden.pk %}" class="pm-inline-form">
+        {% csrf_token %}
+        <button type="submit" class="pm-btn pm-btn-success" data-tooltip="Marcar esta orden como lista">✔ Marcar listo</button>
+      </form>
+      {% else %}
+      <span class="pm-badge pm-badge-{{ orden.estado }}">Ya enviado a caja</span>
+      {% endif %}
+    {% else %}
+    <a href="{% url 'pedidos:orden_editar' orden.pk %}" class="pm-btn pm-btn-primary" data-tooltip="Editar esta orden">Editar Orden</a>
+    {% endif %}
+    <a href="{% url 'pedidos:orden_lista' %}" class="pm-btn pm-btn-light pm-btn-ml" data-tooltip="Regresar al listado">← Volver</a>
+  </div>
+
+</div>
+
+
+{% endblock %}
