@@ -9,7 +9,7 @@ services:
     env_file:
       - .env
     volumes:
-      - media_data:/app/media
+      - media_data:/porras-asadero-app/media
 
 volumes:
   media_data:
