@@ -25,5 +25,5 @@ jobs:
 
     - name: Ejecutar pruebas con Pytest
       run: |
-        cd porras-asadero-app
+        cd EVA_Fergie_Rincon
         pytest pedidos/tests.py --ds=config.settings

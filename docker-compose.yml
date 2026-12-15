@@ -1,0 +1,12 @@
+
+services:
+
+  web:
+    build: .
+    command: python EVA_Fergie_Rincon/manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/EVA_Fergie_Rincon
+    ports:
+      - "8000:8000"
+    environment:
+      - DEBUG=1
