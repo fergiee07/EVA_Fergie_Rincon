@@ -25,5 +25,4 @@ jobs:
 
     - name: Ejecutar pruebas con Pytest
       run: |
-        cd EVA_Fergie_Rincon
-        pytest pedidos/tests.py --ds=config.settings
+        pytest pedidos/tests.py --ds=core.settings
