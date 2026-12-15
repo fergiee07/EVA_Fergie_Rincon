@@ -1,11 +1,11 @@
-
 services:
-
   web:
-    build: .
-    command: python EVA_Fergie_Rincon/manage.py runserver 0.0.0.0:8000
+    build:
+      context: .
+      dockerfile: dockerfile
+    command: python manage.py runserver 0.0.0.0:8000
     volumes:
-      - .:/EVA_Fergie_Rincon
+      - .:/app
     ports:
       - "8000:8000"
     environment:
